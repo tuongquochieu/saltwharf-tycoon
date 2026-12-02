@@ -1,0 +1,42 @@
+// coinFlight.js — every sale throws brass coins in an arc from the customer's
+// hand to the money plaque, so income is something you watch arrive.
+
+export const COIN_TARGET = { x: 54, y: 14 }; // centre of the brass money plaque
+
+export function launchCoins(state, fromX, fromY, count) {
+  for (let i = 0; i < count; i++) {
+    state.coins.push({
+      x0: fromX,
+      y0: fromY,
+      t: -i * 4,
+      dur: 20 + i * 2,
+      lift: 34 + i * 7,
+    });
+  }
+}
+
+export function coinPos(coin) {
+  const t = Math.max(0, Math.min(1, coin.t / coin.dur));
+  const cx = (coin.x0 + COIN_TARGET.x) / 2;
+  const cy = Math.min(coin.y0, COIN_TARGET.y) - coin.lift;
+  const a = (1 - t) * (1 - t);
+  const b = 2 * (1 - t) * t;
+  const c = t * t;
+  return {
+    x: a * coin.x0 + b * cx + c * COIN_TARGET.x,
+    y: a * coin.y0 + b * cy + c * COIN_TARGET.y,
+  };
+}
+
+export function stepCoins(state) {
+  for (let i = state.coins.length - 1; i >= 0; i--) {
+    const coin = state.coins[i];
+    coin.t += 1;
+    if (coin.t >= coin.dur) {
+      state.coins.splice(i, 1);
+      state.plaquePulse = 7;
+      state.events.push('coin');
+    }
+  }
+  if (state.plaquePulse > 0) state.plaquePulse -= 1;
+}
