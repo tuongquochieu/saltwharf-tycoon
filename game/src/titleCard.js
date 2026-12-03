@@ -14,6 +14,7 @@ import { PAL } from './palette.js';
 import { drawScene } from './drawPier.js';
 import { lampHalo } from './lighting.js';
 import { GOAL_MONEY, LAST_DAY } from './pierSlots.js';
+import { featureCountsLine } from './featureCounts.js';
 
 function drawLanternRow(ctx, state, y) {
   ctx.strokeStyle = PAL.ropeDim;
@@ -47,10 +48,12 @@ export function drawTitle(ctx, state) {
   plaque(ctx, 60, 84, 264, 18, 'brass');
   textCentered(ctx, 'REACH $' + GOAL_MONEY + ' BY DAY ' + LAST_DAY, 192, 87, 2, PAL.ink);
   button(ctx, state, 108, 106, 168, 20, 'LEASE A BERTH', 'startGame', null, { style: 'brass', scale: 2 });
-  // The two rules of the harbour, on a dark strip over the water.
-  rect(ctx, 0, 216, 384, 24, 'rgba(10,16,30,0.55)');
-  textCentered(ctx, 'CLICK A BERTH - SET PRICES - MIND THE WEATHER', 192, 219, 1, PAL.rope);
-  textCentered(ctx, 'FOG SELLS LAMPS - RAIN SELLS NOODLES - CLEAR SELLS COILS', 192, 229, 1, PAL.ropeDim);
+  // The two rules of the harbour, on a dark strip over the water,
+  // with the systems inventory counted from the modules themselves.
+  rect(ctx, 0, 211, 384, 29, 'rgba(10,16,30,0.55)');
+  textCentered(ctx, 'CLICK A BERTH - SET PRICES - MIND THE WEATHER', 192, 214, 1, PAL.rope);
+  textCentered(ctx, 'FOG SELLS LAMPS - RAIN SELLS NOODLES - CLEAR SELLS COILS', 192, 223, 1, PAL.ropeDim);
+  textCentered(ctx, featureCountsLine(), 192, 232, 1, PAL.brassLight);
 }
 
 export function drawEndCard(ctx, state) {

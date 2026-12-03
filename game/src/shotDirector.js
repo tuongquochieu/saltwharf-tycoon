@@ -17,7 +17,8 @@ import { DAY_TICKS, dayProgress } from './dayClock.js';
 export function shotFromUrl(search) {
   const params = new URLSearchParams(search || '');
   const shot = params.get('shot');
-  return ['cover', 'ledger', 'pass', 'title'].includes(shot) ? shot : null;
+  if (shot === 'pass') return 'event';
+  return ['cover', 'ledger', 'event', 'trade', 'title'].includes(shot) ? shot : null;
 }
 
 // Morning prices follow the panels' hint: weather bent by which crowd
@@ -251,7 +252,63 @@ function noticeScore(state) {
   return score;
 }
 
-function composePass(state) {
+function tradeDay(state) {
+  // A mid-lease rain day photographs richest: money up, profit
+  // bars green, pier works bought, noodles hot under a grey sky -
+  // a different palette from the fog cover. Late clear days risk
+  // the autopilot reaching the goal and ending the run first.
+  for (let d = 12; d <= 17; d += 1) {
+    if (state.forecast[d - 1] === 'RAIN') return d;
+  }
+  for (let d = 9; d <= 14; d += 1) {
+    if (state.forecast[d - 1] === 'CLEAR') return d;
+  }
+  return 6;
+}
+
+// The trade beat is the working pier at full stretch on a rainy
+// mid-lease day: every stall leased and staffed, pier works
+// bought, prices riding the segment hints with the noodle price
+// pushed a dollar over its hint - a decision visibly taken, not a
+// menu at rest. The full HUD frames it: stall cards with
+// price/stock/clerks, crowd segments, forecast, upgrades owned.
+// Frozen at the day's busiest second, queues at the counters and
+// coins mid-arc.
+function tradeScore(state) {
+  let score = midArcCoins(state) * 6;
+  score += queueLengthAt(state, 0) * 4 + queueLengthAt(state, 1) * 4 + queueLengthAt(state, 2) * 5;
+  score += state.customers.length;
+  score += new Set(state.customers.map((c) => c.segment)).size * 4;
+  // A working pier has sold something at every counter by now.
+  score += Math.min(9, state.berths.reduce((sum, b) => sum + (b.stall ? b.stall.soldToday : 0), 0));
+  const p = dayProgress(state);
+  if (p > 0.3 && p < 0.85) score += 6;
+  if (state.labels.length > 0) return -100000 + score;
+  return score;
+}
+
+function composeTrade(state) {
+  playDaysUntil(state, tradeDay(state));
+  buildOut(state);
+  if (!state.berths[1].stall) leaseStall(state, 1, 'noodle');
+  state.berths.forEach((berth, i) => {
+    if (berth.stall) hireClerk(state, i);
+  });
+  fitOutPier(state);
+  weatherPrices(state);
+  // The visible decision: noodles pushed a dollar over the hint
+  // on their hot rain day, locals still queueing for them.
+  setPrice(state, 1, suggestedPrice(state, 1) + 1);
+  morningStock(state, 20, 0);
+  bestMoment(state, tradeScore, DAY_TICKS - 120, (s, t) => {
+    if (t % 300 === 299) morningStock(s, 20, 0);
+  });
+  // The HTML header already carries money/day/weather in this
+  // shot; the canvas top bar would only print them twice.
+  state.poster = 'trade';
+}
+
+function composeEvent(state) {
   playDaysUntil(state, fogDay(state));
   buildOut(state);
   if (!state.berths[1].stall) leaseStall(state, 1, 'noodle');
@@ -278,12 +335,14 @@ export function composeShot(state, shot) {
     composeCover(state);
   } else if (shot === 'ledger') {
     composeLedger(state);
-  } else if (shot === 'pass') {
-    composePass(state);
+  } else if (shot === 'event') {
+    composeEvent(state);
+  } else if (shot === 'trade') {
+    composeTrade(state);
   }
-  // The cover and pass posters keep the lamp kiosk selected, so its
-  // card and the pier-works panel read as a build menu mid-decision.
-  state.selectedBerth = shot === 'cover' || shot === 'pass' ? 0 : -1;
+  // Cover and event keep the lamp kiosk selected; trade selects
+  // the noodle barge so its card reads mid-decision.
+  state.selectedBerth = shot === 'trade' ? 1 : shot === 'cover' || shot === 'event' ? 0 : -1;
   state.frozen = true;
   state.events = [];
 }

@@ -34,6 +34,12 @@ let state = makePier(runSeed);
 
 const shot = shotFromUrl(window.location.search);
 if (shot) composeShot(state, shot);
+// Poster shots (cover key art, event notice, night ledger) fill the
+// frame; the trade shot keeps the full HUD around the canvas.
+if (shot === 'cover' || shot === 'event' || shot === 'pass' || shot === 'ledger') {
+  document.body.classList.add('poster');
+}
+if (shot) document.body.classList.add('shot');
 
 function onScreenChange() {
   if (state.screen === 'ledger') bleep('ledger');
@@ -44,6 +50,9 @@ function onScreenChange() {
 // The morning demand notice rides over the pier until dismissed or
 // the morning passes; it never blocks the sim underneath it.
 let noticeDismissedDay = -1;
+// The trade poster is the working pier, not the morning notice:
+// the notice has been read and dismissed by the frozen moment.
+if (shot === 'trade') noticeDismissedDay = state.day;
 
 function noticeVisible() {
   if (state.screen !== 'play' || state.poster === 'cover') return false;
@@ -225,6 +234,8 @@ function render() {
   } else if (state.screen === 'play') {
     if (state.poster === 'cover') {
       drawCover(ctx, state);
+    } else if (state.poster === 'trade') {
+      drawScene(ctx, state, 'play');
     } else {
       drawScene(ctx, state, 'play');
       drawTopBar(ctx, state);

@@ -188,11 +188,11 @@ function drawEmptyBerth(ctx, berth, state, mode) {
     textCentered(ctx, 'LEASE', cx, 102, 2, PAL.paper);
   }
   const boardY = mode === 'title' ? 128 : 119;
-  plaque(ctx, cx - 38, boardY, 76, 29, 'ink');
+  plaque(ctx, cx - 42, boardY, 84, 29, 'ink');
   STALL_ORDER.forEach((typeId, i) => {
     const t = stallType(typeId);
-    blit(ctx, 'ui/icon-' + t.good, cx - 33, boardY + 2 + i * 9);
-    text(ctx, t.goodName + ' ' + t.leaseCost, cx - 22, boardY + 3 + i * 9, 1, PAL.rope);
+    blit(ctx, 'ui/icon-' + t.good, cx - 37, boardY + 2 + i * 9);
+    text(ctx, t.goodName + ' ' + t.leaseCost, cx - 26, boardY + 3 + i * 9, 1, PAL.rope);
   });
 }
 

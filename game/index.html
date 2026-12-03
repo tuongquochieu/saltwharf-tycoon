@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saltwharf — a pier tycoon of lamps, noodles and weather</title>
+<title>Saltwharf — Pier Tycoon: 3 Stalls, 3 Crowd Segments, Weather-Driven Demand, 4 Upgrades, 5-Day Forecast &amp; Nightly P&amp;L</title>
 <style>
   :root {
     --ink: #1b1714;
@@ -209,6 +209,17 @@
   .help { font-size: 12px; line-height: 1.35; color: var(--rope); }
   .help b { color: var(--paper); }
   #nextDayBtn { width: 100%; margin-top: 8px; padding: 9px; font-size: 15px; }
+  /* Poster mode: the composed key-art shots (cover, event, ledger)
+     fill the whole frame - the canvas is the poster, the HTML chrome
+     steps aside. Trade shots keep the full HUD. */
+  body.poster header, body.poster #side, body.poster #cards,
+  body.poster .help, body.poster #startBar, body.poster #endBar { display: none !important; }
+  body.poster main { padding: 0; }
+  body.poster #stage { width: 1280px; }
+  body.poster #game { width: 1280px; height: 800px; border: none; border-radius: 0; box-shadow: none; }
+  body.poster { background: #0a1a2a; }
+  /* Shot captures must be pixel-stable: no mid-flight transitions. */
+  body.shot * { transition: none !important; }
 </style>
 </head>
 <body>

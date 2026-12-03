@@ -8,6 +8,18 @@ Saltwharf is a pier tycoon game. Three berths on a boardwalk over the water can 
 
 The pier is drawn on a 384×240 canvas backed at 768×480: every stall, customer, boat, icon and panel tile is painted in code into a boot atlas (`game/src/assets/`) and blitted by a UI kit of 9-slice panels, state buttons and a baked bitmap font (`game/src/ui/`), so frames are deterministic and pixel-exact. The stall cards, segment legend, forecast strip and ledger panels beside the canvas are plain HTML, so the fine print stays crisp at any size.
 
+## Systems
+
+- **3 stalls** — Lamp Kiosk ($90), Noodle Barge ($110), Net Loft ($80), one good each, leased per berth
+- **3 crowd segments** — locals (price-shy, noodles), strollers (steady, coils), tourists (pay up, lamps), each with its own price tolerance and want bubble
+- **4 weathers** — fog, rain, clear, gale; per-good demand multipliers and willingness boosts, a 5-day forecast strip, and a morning demand notice with one priced decision
+- **Pricing** — painted price tags, segment-aware hint prices, refusal and walk-off accounting per segment
+- **Stock & spoilage** — crates of 6, shelf caps, noodles spoil overnight, SOLD OUT shutters
+- **Staff** — hire/fire clerks, wages, second-clerk upgrade doubles service speed
+- **4 pier-works upgrades** — rope gangway (gale-proof), painted sign (footfall), big shelf (stock ×2), second clerk
+- **Nightly P&L ledger** — sales/stock/spoilage/wages causes, bought/refused segment bars, 10-day profit history, pace-to-goal line
+- **30-day lease** — reach $1,500 by day 30; deterministic seeded runs, autopilot-verified balance
+
 ## Run it
 
 ```sh

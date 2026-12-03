@@ -46,8 +46,8 @@ function segmentColumns(ctx, x, y, rec) {
     text(ctx, names[id], cx + 10, y + 8, 1, PAL.paper);
     const counts = sold + '/' + refused;
     text(ctx, counts, cx + 90 - textWidth(counts, 1), y + 8, 1, PAL.rope);
-    rect(ctx, cx, y + 17, Math.round(88 * (sold / scale)), 3, PAL.up);
-    rect(ctx, cx, y + 21, Math.round(88 * (refused / scale)), 3, PAL.down);
+    rect(ctx, cx, y + 18, Math.round(88 * (sold / scale)), 3, PAL.up);
+    rect(ctx, cx, y + 23, Math.round(88 * (refused / scale)), 3, PAL.down);
   });
 }
 
@@ -118,12 +118,12 @@ export function drawLedgerPanel(ctx, state) {
     ry += 10;
   }
   segmentColumns(ctx, ix, ry, rec);
-  ry += 26;
+  ry += 29;
   // Profit bars shrink on lease/upgrade days so the money line and
   // the buttons always keep their places.
-  const chartH = Math.max(12, Math.min(26, buttonsY - 24 - (ry + 8)));
+  const chartH = Math.max(12, Math.min(24, buttonsY - 28 - (ry + 8)));
   profitBars(ctx, state, ix, ry, chartH);
-  ry += 10 + chartH + 8;
+  ry += 10 + chartH + 12;
   // Money against the goal.
   blit(ctx, 'ui/icon-coin', ix, ry);
   text(ctx, 'MONEY $' + state.money, ix + 12, ry, 2, PAL.brassLight);
