@@ -1,7 +1,9 @@
 // Local play server for Saltwharf (Node 22, standard library only).
-// `node serve.ts` serves game/ at http://localhost:8080 so the entry can be
-// played and photographed without a build step. Pass --port N to move it.
-// Development convenience only: it serves files under game/ and nothing else.
+// `node serve.ts` serves game/ at http://localhost:8080 so the entry
+// can be played and photographed without a build step. Pass --port N
+// to move it. Development convenience only: it serves files under
+// game/ and nothing else, and refuses paths that climb out of it.
+
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';

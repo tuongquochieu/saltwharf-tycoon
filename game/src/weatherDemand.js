@@ -1,6 +1,8 @@
-// weatherDemand.js — the four weathers of the wharf and how each one bends
-// demand: fog sells lamps, rain sells noodles, clear sells rope coils,
-// and a gale empties the pier unless the rope gangway is rigged.
+// Weather is the wharf's second price-setter.
+// Fog sends the crowd to the lamp kiosk, rain to the noodle barge, a clear
+// sky to the net loft, and a gale thins the boards to a trickle unless the
+// rope gangway is rigged. The forecast is rolled once for the whole lease,
+// so tomorrow is always readable before tonight's stock order.
 
 import { rngWeighted } from './worldSeed.js';
 
@@ -18,7 +20,7 @@ export const GALE_FOOTFALL_RIGGED = 0.9;
 
 export function demandFor(weather, good) {
   const row = DEMAND[weather] || DEMAND.CLEAR;
-  return row[good] ?? 1;
+  return row[good] === undefined ? 1 : row[good];
 }
 
 export function demandArrow(weather, good) {
@@ -28,15 +30,32 @@ export function demandArrow(weather, good) {
   return 'flat';
 }
 
+export function demandWord(weather, good) {
+  const arrow = demandArrow(weather, good);
+  if (arrow === 'up') return 'HOT';
+  if (arrow === 'down') return 'COLD';
+  return 'STEADY';
+}
+
+// The good today's weather is pushing hardest, for ledger advice lines.
+export function hottestGood(weather) {
+  let best = 'lamp';
+  for (const good of ['lamp', 'noodle', 'coil']) {
+    if (demandFor(weather, good) > demandFor(weather, best)) best = good;
+  }
+  return best;
+}
+
 export function footfallFor(weather, gangwayRigged) {
   if (weather !== 'GALE') return 1;
   return gangwayRigged ? GALE_FOOTFALL_RIGGED : GALE_FOOTFALL;
 }
 
+// A wanted good loosens purses; an unwanted one tightens them.
 export function willingnessBoost(weather, good) {
   const d = demandFor(weather, good);
-  if (d >= 1.5) return 1.3;
-  if (d <= 0.75) return 0.85;
+  if (d >= 1.5) return 1.28;
+  if (d <= 0.75) return 0.86;
   return 1;
 }
 
@@ -44,16 +63,16 @@ const WEATHER_WEIGHTS = [3, 3, 3, 1.2]; // FOG, RAIN, CLEAR, GALE
 
 export function makeForecast(rng, days) {
   const forecast = [];
-  let prev = -1;
-  for (let d = 0; d < days; d++) {
+  let previous = -1;
+  for (let d = 0; d < days; d += 1) {
     let idx;
-    if (prev >= 0 && rng() < 0.35) {
-      idx = prev; // weather lingers
+    if (previous >= 0 && rng() < 0.35) {
+      idx = previous; // harbour weather lingers a day or two
     } else {
       idx = rngWeighted(rng, WEATHER_WEIGHTS);
     }
     forecast.push(WEATHERS[idx]);
-    prev = idx;
+    previous = idx;
   }
   return forecast;
 }
@@ -64,6 +83,13 @@ export function weatherOnDay(state, day) {
 }
 
 export function tomorrowWeather(state) {
-  if (state.day >= state.forecast.length) return state.forecast[state.forecast.length - 1];
-  return state.forecast[state.day];
+  return weatherOnDay(state, state.day + 1);
+}
+
+export function forecastStrip(state, count) {
+  const strip = [];
+  for (let d = state.day; d < state.day + count; d += 1) {
+    strip.push({ day: d, weather: weatherOnDay(state, d) });
+  }
+  return strip;
 }

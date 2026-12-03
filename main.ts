@@ -1,14 +1,15 @@
 // Saltwharf hand-in (Node 22, standard library only).
 //
-// The game is the game/ folder beside this file: plain static files a desktop
-// browser loads offline (index.html plus ES modules under game/src/, no
-// library, no network request). This program copies game/ and screenshots/
-// to /output and writes /output/dossier.json with the vendored make.fun
-// library, exactly as the bounty asks.
+// The game is the game/ folder beside this file: plain static files a
+// desktop browser loads offline (index.html, ES modules under game/src/
+// and the panel styles inline in the page; no library, no network).
+// This program copies game/ and screenshots/ to /output and writes
+// /output/dossier.json with the vendored make.fun library, exactly as
+// the bounty asks.
 //
-// Play it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Play locally with `node serve.ts`, then open http://localhost:8080.
+// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for
+// /output:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,9 +26,9 @@ if (existsSync(join(here, 'screenshots'))) {
   cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-// The scorer's caps: text_max_bytes shapes the dossier text; the rest refuse
-// an entry the scorer would refuse anyway (screenshot count and size, game
-// file count, total game bytes, path length).
+// The scorer's caps, mirrored so a local run fails exactly where the
+// scorer would: dossier text size, screenshot count and size, game
+// file count, total game bytes and path length.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },

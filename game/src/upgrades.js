@@ -1,5 +1,7 @@
-// upgrades.js — four things money can buy beyond stock: a rope gangway that
-// holds in a gale, a bigger shelf, a second clerk's stool, a painted sign.
+// Four fittings money can buy beyond stock and wages.
+// The rope gangway holds the crowd in a gale, the big shelf doubles a
+// stall's stock, the second clerk's stool doubles serving speed, and the
+// painted sign pulls more of every crowd segment down the boards.
 
 export const UPGRADES = {
   gangway: {
@@ -65,11 +67,17 @@ export function buyUpgrade(state, upgradeId, berthIndex) {
   else if (upgradeId === 'clerk2') {
     const stall = state.berths[berthIndex].stall;
     stall.secondClerk = true;
-    if (stall.clerks < 2) stall.clerks = 2; // the stool comes with a clerk on it
+    if (stall.clerks < 2) stall.clerks = 2; // the stool arrives with a clerk on it
   }
   return true;
 }
 
 export function footfallBoost(state) {
   return state.paintedSign ? 1.45 : 1;
+}
+
+export function upgradeLabel(state, upgradeId, berthIndex) {
+  const up = UPGRADES[upgradeId];
+  if (hasUpgrade(state, upgradeId, berthIndex)) return up.short + ' OK';
+  return up.short + ' - ' + up.cost;
 }

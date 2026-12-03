@@ -1,5 +1,7 @@
-// clerkShift.js — clerks work the counters. A stall with no clerk drops its
-// CLOSED shutter and the crowd walks past; a second clerk serves twice as fast.
+// Clerks work the counters. A stall with nobody behind it drops its
+// CLOSED shutter and the crowd walks past; a second clerk (behind the
+// second-clerk upgrade) serves roughly twice as fast and holds a longer
+// queue before people give up and walk off.
 
 export const BASE_SERVE_TICKS = 58;
 export const BASE_QUEUE = 3;
@@ -43,4 +45,10 @@ export function totalClerks(state) {
     if (berth.stall) n += berth.stall.clerks;
   }
   return n;
+}
+
+export function crewLine(berth) {
+  if (!berth || !berth.stall) return 'NO STALL';
+  if (berth.stall.clerks === 0) return 'SHUTTER DOWN - HIRE A CLERK';
+  return berth.stall.clerks + (berth.stall.clerks === 1 ? ' CLERK' : ' CLERKS') + ' ON';
 }

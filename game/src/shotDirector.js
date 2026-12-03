@@ -1,12 +1,13 @@
-// shotDirector.js — composes the four poster scenes (cover, ledger, pass,
-// title) by actually playing: leasing stalls, hiring clerks, setting prices
-// and running real ticks until the moment worth photographing arrives.
+// Composes the four poster scenes by actually playing.
+// Cover, ledger, pass and title are not staged drawings: stalls are
+// leased, clerks hired, prices set against the segment crowd and real
+// ticks run until the moment worth photographing arrives, then the
+// world freezes. Everything visible in a shot is reachable in play.
 
 import { leaseStall, stockOf } from './pierSlots.js';
-import { setPrice, buyStock } from './priceTags.js';
+import { setPrice, buyStock, suggestedPrice } from './priceTags.js';
 import { hireClerk, fireClerk } from './clerkShift.js';
 import { buyUpgrade } from './upgrades.js';
-import { weatherOnDay } from './weatherDemand.js';
 import { startNextDay } from './ledger.js';
 import { stepWorld, queueLengthAt } from './customerWalk.js';
 import { DAY_TICKS } from './dayClock.js';
@@ -17,16 +18,12 @@ export function shotFromUrl(search) {
   return ['cover', 'ledger', 'pass', 'title'].includes(shot) ? shot : null;
 }
 
+// Morning prices follow the panels' hint: weather bent by which crowd
+// segment wants each good most. Tourists lift lamps, locals hold
+// noodles down, strollers keep coils honest.
 export function weatherPrices(state) {
-  const table = {
-    FOG: { lamp: 7, noodle: 4, coil: 5 },
-    RAIN: { lamp: 5, noodle: 5, coil: 4 },
-    CLEAR: { lamp: 5, noodle: 4, coil: 6 },
-    GALE: { lamp: 5, noodle: 4, coil: 4 },
-  };
-  const prices = table[weatherOnDay(state, state.day)];
   state.berths.forEach((berth, i) => {
-    if (berth.stall) setPrice(state, i, prices[berth.stall.good]);
+    if (berth.stall) setPrice(state, i, suggestedPrice(state, i));
   });
 }
 
@@ -53,7 +50,14 @@ export function buildOut(state) {
 export function autopilotMorning(state) {
   buildOut(state);
   weatherPrices(state);
-  morningStock(state, 9, 30);
+  morningStock(state, 11, 10);
+  // Spend spare cash the way a careful player would: sign first for
+  // footfall, then shelves where the shelf keeps emptying.
+  if (state.money > 420 && !state.paintedSign) buyUpgrade(state, 'sign', -1);
+  if (state.money > 520 && !state.gangway) buyUpgrade(state, 'gangway', -1);
+  state.berths.forEach((berth, i) => {
+    if (berth.stall && state.money > 460 && !berth.stall.shelfUpgraded) buyUpgrade(state, 'shelf', i);
+  });
 }
 
 export function playWholeDay(state) {
@@ -61,6 +65,19 @@ export function playWholeDay(state) {
   while (state.screen === 'play' && guard < DAY_TICKS + 400) {
     stepWorld(state);
     guard += 1;
+  }
+}
+
+// A played day, not just a watched one: the autopilot tops shelves back
+// up at midday and again at dusk, the way a player watching SOLD OUT
+// labels would. Without this the morning stock runs dry by afternoon
+// and the walk-off count measures the autopilot, not the game.
+export function autopilotDay(state) {
+  let t = 0;
+  while (state.screen === 'play' && t < DAY_TICKS + 400) {
+    if (t === 900 || t === 1800) morningStock(state, 11, 10);
+    stepWorld(state);
+    t += 1;
   }
 }
 
@@ -77,7 +94,7 @@ export function runUntil(state, predicate, maxTicks) {
 function playDaysUntil(state, targetDay) {
   while (state.day < targetDay && state.screen === 'play') {
     autopilotMorning(state);
-    playWholeDay(state);
+    autopilotDay(state);
     if (state.screen === 'ledger') startNextDay(state);
     else break;
   }
@@ -87,51 +104,43 @@ function allBuilt(state) {
   return state.berths.every((b) => b.stall && b.stall.clerks > 0);
 }
 
+function fogDay(state) {
+  for (let d = 4; d <= 14; d += 1) {
+    if (state.forecast[d - 1] === 'FOG' && state.forecast[d] === 'RAIN') return d;
+  }
+  for (let d = 4; d <= 14; d += 1) {
+    if (state.forecast[d - 1] === 'FOG') return d;
+  }
+  return 6;
+}
+
 function composeCover(state) {
-  let target = -1;
-  for (let d = 4; d <= 14; d++) {
-    if (state.forecast[d - 1] === 'FOG' && state.forecast[d] === 'RAIN') {
-      target = d;
-      break;
-    }
-  }
-  if (target < 0) {
-    for (let d = 4; d <= 14; d++) {
-      if (state.forecast[d - 1] === 'FOG') {
-        target = d;
-        break;
-      }
-    }
-  }
-  if (target < 0) target = 6;
-  playDaysUntil(state, target);
+  playDaysUntil(state, fogDay(state));
   buildOut(state);
   if (!allBuilt(state)) {
-    // Force the third lease if the purse allows; the cover needs all three open.
     if (!state.berths[1].stall) leaseStall(state, 1, 'noodle');
     state.berths.forEach((berth, i) => {
       if (berth.stall) hireClerk(state, i);
     });
   }
-  setPrice(state, 0, 7);
-  setPrice(state, 1, 4);
-  setPrice(state, 2, 5);
+  weatherPrices(state);
   morningStock(state, 11, 0);
-  const lampIdx = 0;
   runUntil(
     state,
     (s) =>
       s.coins.some((c) => c.t >= 5 && c.t <= 17) &&
       s.customers.length >= 7 &&
-      queueLengthAt(s, lampIdx) >= 2 &&
-      s.customers.some((c) => c.x > 285 && c.state === 'walk'),
+      queueLengthAt(s, 0) >= 2 &&
+      s.customers.some((c) => c.x > 285 && c.state === 'walk') &&
+      new Set(s.customers.map((c) => c.segment)).size >= 2,
     DAY_TICKS - 200,
   );
 }
 
-// Tuned against the seeded sim so Day 6 closes at exactly -18: lamps and
-// coils sold cheap on Day 5, noodles priced past the crowd until twelve
-// bowls spoil, full shelves rebought, and one late coil top-up.
+// Day 6 closes in the red: noodles were over-bought on Day 5, then
+// Day 6 prices everything past the crowd - locals refuse the bowls
+// until they spoil, tourists balk at the lamps, wages still fall due,
+// and the profit bars show five honest days and one lesson.
 function composeLedger(state) {
   playDaysUntil(state, 5);
   autopilotMorning(state);
@@ -146,27 +155,24 @@ function composeLedger(state) {
   state.berths.forEach((berth, i) => {
     if (berth.stall) hireClerk(state, i);
   });
-  setPrice(state, 0, 10);
-  setPrice(state, 1, 7);
-  setPrice(state, 2, 8);
+  setPrice(state, 0, 14);
+  setPrice(state, 1, 9);
+  setPrice(state, 2, 12);
   morningStock(state, 12, 0);
   let t = 0;
   while (state.screen === 'play' && t < DAY_TICKS + 400) {
-    if (t === 600) buyStock(state, 2);
+    if (t === 600) {
+      buyStock(state, 0);
+      buyStock(state, 1);
+      buyStock(state, 2);
+    }
     stepWorld(state);
     t += 1;
   }
 }
 
 function composePass(state) {
-  let target = 7;
-  for (let d = 4; d <= 14; d++) {
-    if (state.forecast[d - 1] === 'FOG') {
-      target = d;
-      break;
-    }
-  }
-  playDaysUntil(state, target);
+  playDaysUntil(state, fogDay(state));
   buildOut(state);
   if (!state.berths[1].stall) leaseStall(state, 1, 'noodle');
   buyUpgrade(state, 'sign', -1); // the painted sign thickens the crowd

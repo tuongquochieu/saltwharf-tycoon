@@ -1,18 +1,18 @@
-// drawPier.js — the pier at a glance: sky holding the weather word, three
-// berths with unmistakable silhouettes, the crowd walking the boards, coins
-// arcing home, and the water working underneath it all.
+// The pier at a glance.
+// Sky holding the weather word, three berths with unmistakable
+// silhouettes (lamp kiosk, noodle barge, net loft), the crowd walking
+// the boards in segment colours - teal locals, rust strollers, plum
+// tourists - coins arcing home, and the water working underneath.
 
 import { drawText, drawTextCentered, textWidth } from './bitmapFont.js';
 import { PAL, drawPlaque, drawButton, drawGoodIcon, drawArrow, drawPriceTag } from './drawPlaque.js';
-import { DECK_Y, BERTH_CENTERS, stockOf, shelfCapOf } from './pierSlots.js';
+import { DECK_Y, stockOf, shelfCapOf } from './pierSlots.js';
 import { stallType, STALL_ORDER } from './stallCatalog.js';
 import { demandArrow, weatherOnDay } from './weatherDemand.js';
 import { isOpen } from './clerkShift.js';
 import { coinPos } from './coinFlight.js';
 import { dayProgress, sunHeight, isDusk } from './dayClock.js';
-import { LABEL_TICKS } from './customerWalk.js';
-
-const COATS = ['#7a4a3a', '#3f6d78', '#a87347', '#5d6e46', '#6e4a6e', '#4a5a7a'];
+import { LABEL_TICKS, segmentById } from './customerWalk.js';
 
 function rect(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
@@ -30,7 +30,7 @@ function poly(ctx, points, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(points[0][0], points[0][1]);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+  for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i][0], points[i][1]);
   ctx.closePath();
   ctx.fill();
 }
@@ -64,7 +64,7 @@ function drawSky(ctx, state, mode) {
     rect(ctx, 0, 58, 384, 46, '#f2c48d');
     disc(ctx, 340, 88, 13, PAL.lampGlow);
     disc(ctx, 340, 88, 9, PAL.brassLight);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i += 1) {
       const gx = 40 + i * 46 + Math.sin(state.tick * 0.01 + i) * 3;
       const gy = 34 + i * 9;
       line(ctx, gx - 5, gy, gx, gy - 3, PAL.inkSoft, 1.4);
@@ -75,20 +75,19 @@ function drawSky(ctx, state, mode) {
   if (mode === 'night') {
     disc(ctx, 330, 40, 11, PAL.paper);
     disc(ctx, 326, 37, 9, PAL.skyNight);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26; i += 1) {
       const sx = (i * 67 + 13) % 384;
       const sy = 8 + ((i * 31) % 70);
       rect(ctx, sx, sy, 1.6, 1.6, PAL.paper);
     }
     return;
   }
-  const weather = weatherOnDay(state, state.day);
-  if (weather === 'CLEAR') {
+  if (weatherOnDay(state, state.day) === 'CLEAR') {
     const sx = 252 + dayProgress(state) * 104;
     const sy = 66 - sunHeight(state) * 18;
     disc(ctx, sx, sy, 12, PAL.lampGlow);
     disc(ctx, sx, sy, 8, PAL.brassLight);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2 + state.tick * 0.004;
       line(ctx, sx + Math.cos(a) * 14, sy + Math.sin(a) * 14, sx + Math.cos(a) * 19, sy + Math.sin(a) * 19, PAL.brassLight, 2);
     }
@@ -116,15 +115,15 @@ function drawWeatherEffects(ctx, state) {
     ctx.fillRect(120 - off, 140, 280, 12);
   } else if (weather === 'RAIN') {
     ctx.fillStyle = 'rgba(207,227,238,0.75)';
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 46; i += 1) {
       const x = (i * 53 + t * 3) % 388;
       const y = 30 + ((i * 37 + t * 9) % 122);
       ctx.fillRect(x, y, 1.4, 6);
     }
   } else if (weather === 'GALE') {
     ctx.fillStyle = 'rgba(232,226,212,0.5)';
-    for (let i = 0; i < 22; i++) {
-      const x = ((i * 61 - t * 6) % 420 + 420) % 420 - 20;
+    for (let i = 0; i < 22; i += 1) {
+      const x = (((i * 61 - t * 6) % 420) + 420) % 420 - 20;
       const y = 36 + ((i * 29) % 104);
       ctx.fillRect(x, y, 15, 1.6);
     }
@@ -135,7 +134,7 @@ function drawDistantSea(ctx, state, mode) {
   rect(ctx, 0, 104, 384, 44, mode === 'night' ? '#1d3a52' : PAL.waterLight);
   poly(ctx, [[0, 104], [52, 92], [96, 104]], mode === 'night' ? '#122636' : '#4a7d8a');
   ctx.fillStyle = mode === 'night' ? 'rgba(239,230,207,0.25)' : 'rgba(239,230,207,0.4)';
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 14; i += 1) {
     const x = (i * 71 + ((state.tick >> 3) * 3)) % 384;
     const y = 112 + (i % 4) * 8;
     ctx.fillRect(x, y, 8, 1.6);
@@ -144,30 +143,26 @@ function drawDistantSea(ctx, state, mode) {
 
 function drawDeckAndWater(ctx, state, mode) {
   rect(ctx, 0, 166, 384, 74, mode === 'night' ? '#0e2438' : PAL.waterDeep);
-  // Wave dashes on the near water.
   const chop = mode === 'play' && weatherOnDay(state, state.day) === 'GALE' ? 2.4 : 1;
   ctx.fillStyle = PAL.waterLight;
-  for (let row = 0; row < 4; row++) {
+  for (let row = 0; row < 4; row += 1) {
     const y = 178 + row * 15;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 9; i += 1) {
       const x = (i * 47 + row * 31 + ((state.tick >> 3) * 5)) % 384;
       ctx.fillRect(x, y, 7 * chop, 2);
     }
   }
-  // Pilings.
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 11; i += 1) {
     const x = 10 + i * 36;
     rect(ctx, x, 164, 7, 76, PAL.inkSoft);
     rect(ctx, x, 164, 2, 76, PAL.boardDark);
     if (i % 2 === 0 && i < 10) line(ctx, x + 7, 196, x + 36, 224, PAL.inkSoft, 3);
   }
-  // Deck boards.
   rect(ctx, 0, 148, 384, 18, PAL.board);
   rect(ctx, 0, 148, 384, 2, PAL.boardLight);
   rect(ctx, 0, 160, 384, 6, PAL.boardDark);
   ctx.fillStyle = PAL.boardDark;
   for (let x = 8; x < 384; x += 16) ctx.fillRect(x, 150, 1, 16);
-  // Berth divider posts with rope swags.
   for (const px of [12, 130, 252]) {
     rect(ctx, px, 116, 4, 36, PAL.boardDark);
     disc(ctx, px + 2, 114, 3, PAL.brassDark);
@@ -201,7 +196,7 @@ function drawReflections(ctx, state, mode) {
     if (!berth.stall || !isOpen(berth)) continue;
     const cx = berth.centerX;
     ctx.fillStyle = berth.stall.good === 'noodle' ? 'rgba(196,71,54,0.4)' : 'rgba(240,193,74,0.45)';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 6; i += 1) {
       const y = 172 + i * 7;
       const w = 16 - i * 1.6 + Math.sin(state.tick * 0.1 + i * 2) * 2;
       ctx.fillRect(cx - w / 2, y, w, 2.2);
@@ -223,7 +218,7 @@ function drawShelfPips(ctx, stall, x, y) {
   const cap = shelfCapOf(stall);
   const have = stockOf(stall);
   const accent = stallType(stall.typeId).accent;
-  for (let i = 0; i < cap; i++) {
+  for (let i = 0; i < cap; i += 1) {
     const px = x + (i % 12) * 4.4;
     const py = y + Math.floor(i / 12) * 5;
     ctx.fillStyle = i < have ? accent : 'rgba(27,23,20,0.35)';
@@ -278,19 +273,19 @@ function drawNoodleBarge(ctx, berth, state, serving) {
   for (let x = cx - 30; x < cx + 40; x += 10) ctx.fillRect(x, 104, 1, 38);
   poly(ctx, [[cx - 47, 105], [cx + 47, 105], [cx + 40, 91], [cx - 40, 91]], PAL.noodleRed);
   ctx.fillStyle = PAL.paper;
-  for (let i = 0; i < 5; i++) ctx.fillRect(cx - 38 + i * 17, 94, 6, 9);
+  for (let i = 0; i < 5; i += 1) ctx.fillRect(cx - 38 + i * 17, 94, 6, 9);
   rect(ctx, cx - 35, 109, 70, 26, PAL.inkSoft);
   if (isOpen(berth)) {
     disc(ctx, cx - 22, 127, 8.5, '#3a3f44');
     disc(ctx, cx - 22, 125, 6.5, PAL.paper);
     ctx.fillStyle = 'rgba(239,230,207,0.8)';
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i += 1) {
       const sy = 115 - ((state.tick * 0.7 + i * 7) % 14);
       ctx.fillRect(cx - 26 + i * 4 + Math.sin(state.tick * 0.15 + i * 2) * 1.5, sy, 2, 4);
     }
     drawClerk(ctx, cx + 9, 136, serving, state.tick, false);
     if (stall.clerks > 1) drawClerk(ctx, cx - 6, 136, serving, state.tick + 9, true);
-    for (let i = 0; i < 3; i++) drawGoodIcon(ctx, 'noodle', cx + 18 + i * 9, 128, 1);
+    for (let i = 0; i < 3; i += 1) drawGoodIcon(ctx, 'noodle', cx + 18 + i * 9, 128, 1);
   }
   rect(ctx, cx - 45, 135, 90, 4, PAL.boardLight);
   drawShelfPips(ctx, stall, cx - 42, 128);
@@ -304,10 +299,7 @@ function drawNetLoft(ctx, berth, state, serving) {
   line(ctx, cx - 40, 152, cx, 74, PAL.boardDark, 5);
   line(ctx, cx + 40, 152, cx, 74, PAL.boardDark, 5);
   line(ctx, cx - 26, 103, cx + 26, 103, PAL.boardDark, 4);
-  // Draped net panel on the right slope.
-  ctx.strokeStyle = 'rgba(228,212,176,0.55)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5; i += 1) {
     line(ctx, cx + 4 + i * 5, 83 + i * 4, cx + 16 + i * 4, 119 + i * 2, 'rgba(228,212,176,0.55)', 1);
     line(ctx, cx + 6 + i * 5, 100 + i * 5, cx + 22 + i * 3, 88 + i * 5, 'rgba(228,212,176,0.55)', 1);
   }
@@ -384,8 +376,18 @@ function drawStall(ctx, berth, state) {
   else if (berth.stall.typeId === 'noodle') drawNoodleBarge(ctx, berth, state, serving);
   else drawNetLoft(ctx, berth, state, serving);
   if (!isOpen(berth)) drawShutter(ctx, berth);
+  if (state.selectedBerth === berth.index) {
+    ctx.strokeStyle = PAL.brassLight;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 3]);
+    ctx.strokeRect(berth.centerX - 50, 52, 100, 102);
+    ctx.setLineDash([]);
+  }
 }
 
+// Segment is readable at a glance: coat colour, hat shape, and a letter
+// chip (L/S/T) pinned to the want bubble. Locals wear flat caps,
+// strollers go bare-headed, tourists wear the wide brim.
 function drawCustomer(ctx, customer, state) {
   const hop = customer.hopTimer > 0 ? -Math.sin(((9 - customer.hopTimer) / 9) * Math.PI) * 5 : 0;
   const walking = customer.state === 'walk' || customer.state === 'leave';
@@ -397,7 +399,7 @@ function drawCustomer(ctx, customer, state) {
   const legB = walking && Math.sin(phase) <= 0 ? 2.4 : 0;
   rect(ctx, x - 4, feetY - 8 + legA, 3, 8 - legA, PAL.inkSoft);
   rect(ctx, x + 1, feetY - 8 + legB, 3, 8 - legB, PAL.inkSoft);
-  rect(ctx, x - 5, feetY - 23, 10, 16, COATS[customer.coat]);
+  rect(ctx, x - 5, feetY - 23, 10, 16, customer.coat);
   rect(ctx, x - 5, feetY - 12, 10, 2, PAL.inkSoft);
   rect(ctx, x + 4, feetY - 20, 4.6, 2.4, PAL.skin);
   disc(ctx, x, feetY - 27, 4.2, PAL.skin);
@@ -420,6 +422,10 @@ function drawCustomer(ctx, customer, state) {
     rect(ctx, bx, by, 15, 12, PAL.paper);
     poly(ctx, [[x - 2, by + 12], [x + 2, by + 12], [x, by + 16]], PAL.paper);
     drawGoodIcon(ctx, customer.want, bx + 4, by + 2, 1);
+    const seg = segmentById(customer.segment);
+    rect(ctx, bx + 11, by - 5, 8, 8, PAL.ink);
+    rect(ctx, bx + 12, by - 4, 6, 6, seg.coat);
+    drawText(ctx, seg.name[0], bx + 12.5, by - 4, 1, PAL.paper);
   }
 }
 
@@ -453,14 +459,6 @@ function drawLabels(ctx, state) {
   }
 }
 
-function drawEndDaySign(ctx, state) {
-  rect(ctx, 376, 70, 4, 82, PAL.boardDark);
-  disc(ctx, 378, 68, 4, PAL.brass);
-  drawButton(ctx, state, 342, 76, 40, 30, '', 'endDay', null, { brass: true });
-  drawTextCentered(ctx, 'END', 362, 79, 2, PAL.ink);
-  drawTextCentered(ctx, 'DAY', 362, 92, 2, PAL.ink);
-}
-
 export function drawScene(ctx, state, mode) {
   drawSky(ctx, state, mode);
   drawDistantSea(ctx, state, mode);
@@ -479,7 +477,9 @@ export function drawScene(ctx, state, mode) {
     for (const customer of sorted) drawCustomer(ctx, customer, state);
     drawCoins(ctx, state);
     drawLabels(ctx, state);
-    drawEndDaySign(ctx, state);
+    // No canvas END DAY sign: the brass END DAY button in the page
+    // header (and the E key) ends the day, and the net loft keeps
+    // its corner of the sky unobstructed.
   }
   if (mode === 'night') {
     ctx.fillStyle = 'rgba(10,16,30,0.42)';

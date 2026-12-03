@@ -3,28 +3,281 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saltwharf — a pier tycoon</title>
+<title>Saltwharf — a pier tycoon of lamps, noodles and weather</title>
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    overflow: hidden;
+  :root {
+    --ink: #1b1714;
+    --panel: #1d2f42;
+    --panel2: #243a52;
+    --line: #3a5a78;
+    --paper: #efe6cf;
+    --rope: #e4d4b0;
+    --ropeDim: #c9b183;
+    --brass: #d7a441;
+    --brassLight: #f0c14a;
+    --up: #7fb069;
+    --down: #e0655f;
+    --local: #4f9db0;
+    --stroller: #d29a5f;
+    --tourist: #b07cc0;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
     background: #0d1f30;
+    color: var(--paper);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 12px;
+    padding: 6px 12px;
+    background: #12283e;
+    border-bottom: 3px solid var(--brass);
+    flex-wrap: wrap;
   }
-  #game {
-    display: block;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    touch-action: none;
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: var(--paper); }
+  .brand span { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--ropeDim); margin-left: 6px; }
+  .stat {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--ropeDim);
+    line-height: 1.25;
+  }
+  .stat b { display: block; font-size: 19px; color: var(--paper); letter-spacing: 0; }
+  .stat.brass { background: var(--brass); color: #5c430f; border-color: #9a742a; }
+  .stat.brass b { color: var(--ink); }
+  .goalwrap { font-size: 11px; letter-spacing: 1px; color: var(--ropeDim); }
+  .goalbar { width: 170px; height: 12px; background: #0a1826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 3px; }
+  #goalFill { height: 100%; width: 0%; background: var(--brassLight); }
+  .topbtns { margin-left: auto; display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: #2c4a6b;
+    color: var(--paper);
+    border: 1px solid var(--line);
+    border-bottom: 3px solid #16283e;
+    border-radius: 6px;
+    padding: 6px 10px;
     cursor: pointer;
   }
+  button:hover { background: #37597e; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.brass { background: var(--brass); color: var(--ink); border-color: #9a742a; }
+  button.brass:hover { background: var(--brassLight); }
+  #startBar, #endBar {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+    background: #3a2c14;
+    border-bottom: 1px solid var(--brass);
+    font-size: 14px;
+  }
+  #startBar.show, #endBar.show { display: flex; }
+  main {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  #stage { width: 788px; flex: 0 0 auto; }
+  #game {
+    display: block;
+    width: 768px;
+    height: 480px;
+    margin: 0 auto;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 4px solid #6e452a;
+    border-radius: 4px;
+    background: #14324a;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #cards { display: flex; gap: 10px; margin-top: 8px; }
+  .card {
+    flex: 1;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .card.selected { border-color: var(--brassLight); }
+  .card h3 { margin: 0 0 2px; font-size: 15px; letter-spacing: 1px; }
+  .cardMeta { font-size: 12px; color: var(--ropeDim); margin-bottom: 6px; min-height: 15px; }
+  .leaseRow { display: flex; flex-direction: column; gap: 5px; }
+  .stallRow { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 12px; color: var(--ropeDim); }
+  .stallRow b { color: var(--paper); font-size: 16px; min-width: 34px; text-align: center; }
+  .stallRow button { padding: 3px 8px; font-size: 12px; }
+  .hintVal { color: var(--brassLight); font-size: 11px; }
+  .cardFoot { font-size: 11px; color: var(--ropeDim); margin-top: 4px; }
+  .cardFoot .warn { color: var(--down); font-weight: 700; }
+  #side { width: 440px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .panel h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: 2px; color: var(--brassLight); }
+  .panel.hot { border-color: var(--brassLight); background: #2a2417; }
+  .lrow { display: flex; justify-content: space-between; font-size: 13px; padding: 0; }
+  .lrow .pos { color: var(--up); font-weight: 700; }
+  .lrow .neg { color: var(--down); font-weight: 700; }
+  .lrow.head { font-size: 17px; font-weight: 800; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 4px; }
+  .note { font-size: 12px; color: var(--ropeDim); margin-top: 4px; }
+  .note.bad { color: var(--down); }
+  #profitBars { display: flex; align-items: flex-end; gap: 5px; height: 56px; margin-top: 6px; border-bottom: 2px solid var(--ropeDim); padding: 0 2px; }
+  .pbar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .pbar .fill { width: 100%; border-radius: 2px 2px 0 0; }
+  .pbar .fill.up { background: var(--up); }
+  .pbar .fill.down { background: var(--down); }
+  .pbar .d { font-size: 10px; color: var(--ropeDim); margin-top: 2px; }
+  #profitBarsWrap .cap { font-size: 11px; color: var(--ropeDim); letter-spacing: 1px; margin-top: 4px; display: flex; justify-content: space-between; }
+  .segrow { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; }
+  .dot { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #0a1826; flex: 0 0 auto; }
+  .segrow .who { font-weight: 800; letter-spacing: 1px; width: 96px; }
+  .segrow .what { color: var(--ropeDim); flex: 1; }
+  .segrow .nums { font-variant-numeric: tabular-nums; }
+  #forecastStrip { display: flex; gap: 6px; }
+  .fchip { flex: 1; text-align: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 2px; font-size: 11px; color: var(--ropeDim); }
+  .fchip b { display: block; font-size: 13px; color: var(--paper); }
+  .fchip.today { border-color: var(--brassLight); }
+  #demandToday { font-size: 13px; margin-top: 6px; }
+  #upgradeBox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #upgradeBox button { text-align: left; font-size: 12px; line-height: 1.3; }
+  #upgradeBox button small { display: block; color: var(--ropeDim); font-weight: 600; }
+  #upgradeBox button.owned { background: var(--brass); color: var(--ink); }
+  #upgradeBox button.owned small { color: #5c430f; }
+  .help { font-size: 12px; line-height: 1.35; color: var(--rope); }
+  .help b { color: var(--paper); }
+  #nextDayBtn { width: 100%; margin-top: 8px; padding: 9px; font-size: 15px; }
 </style>
 </head>
 <body>
-<canvas id="game" width="384" height="240" aria-label="Saltwharf: lease berths on a pier, set prices against the weather, staff the stalls and reach $1,500 by day 30"></canvas>
+<header>
+  <div class="brand">SALTWHARF<span>A PIER TYCOON</span></div>
+  <div class="stat brass">MONEY<b id="moneyVal">$220</b></div>
+  <div class="stat">DAY<b><span id="dayVal">1/30</span> <span id="phaseVal" style="font-size:12px;color:var(--ropeDim)">DAWN</span></b></div>
+  <div class="stat">WEATHER<b><span id="weatherVal">FOG</span> <span id="tmrVal" style="font-size:12px;color:var(--ropeDim)">TMR -</span></b></div>
+  <div class="goalwrap">GOAL $1,500 BY DAY 30<div class="goalbar"><div id="goalFill"></div></div></div>
+  <div class="topbtns">
+    <button data-act="pause" id="pauseBtn">PAUSE</button>
+    <button data-act="speed" id="speedBtn">1X</button>
+    <button data-act="mute" id="muteBtn">SND ON</button>
+    <button data-act="endDay" id="endDayBtn" class="brass">END DAY</button>
+  </div>
+</header>
+<div id="startBar">
+  <button data-act="startGame" class="brass" style="font-size:16px;padding:9px 16px">LEASE A BERTH — START</button>
+  <span>Reach <b>$1,500 by Day 30</b>. Lease stalls, price against the weather and the crowd, staff the counters, mind the spoiling noodles.</span>
+</div>
+<div id="endBar">
+  <button data-act="restart" class="brass" style="font-size:16px;padding:9px 16px">PLAY AGAIN</button>
+  <span id="endText"></span>
+</div>
+<main>
+  <section id="stage">
+    <canvas id="game" width="384" height="240" aria-label="Saltwharf: lease berths on a pier, set prices against the weather and the crowd segments, staff the stalls and reach $1,500 by day 30"></canvas>
+    <div id="cards">
+      <article class="card" data-berth="0">
+        <h3 class="cardName">BERTH 1</h3>
+        <div class="cardMeta">Empty berth</div>
+        <div class="leaseRow">
+          <button data-act="lease" data-arg="lamp">LAMP KIOSK — $90</button>
+          <button data-act="lease" data-arg="noodle">NOODLE BARGE — $110</button>
+          <button data-act="lease" data-arg="net">NET LOFT — $80</button>
+        </div>
+        <div class="stallRows" hidden>
+          <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
+        </div>
+        <div class="cardFoot"></div>
+      </article>
+      <article class="card" data-berth="1">
+        <h3 class="cardName">BERTH 2</h3>
+        <div class="cardMeta">Empty berth</div>
+        <div class="leaseRow">
+          <button data-act="lease" data-arg="lamp">LAMP KIOSK — $90</button>
+          <button data-act="lease" data-arg="noodle">NOODLE BARGE — $110</button>
+          <button data-act="lease" data-arg="net">NET LOFT — $80</button>
+        </div>
+        <div class="stallRows" hidden>
+          <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
+        </div>
+        <div class="cardFoot"></div>
+      </article>
+      <article class="card" data-berth="2">
+        <h3 class="cardName">BERTH 3</h3>
+        <div class="cardMeta">Empty berth</div>
+        <div class="leaseRow">
+          <button data-act="lease" data-arg="lamp">LAMP KIOSK — $90</button>
+          <button data-act="lease" data-arg="noodle">NOODLE BARGE — $110</button>
+          <button data-act="lease" data-arg="net">NET LOFT — $80</button>
+        </div>
+        <div class="stallRows" hidden>
+          <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
+        </div>
+        <div class="cardFoot"></div>
+      </article>
+    </div>
+    <section class="panel help" style="margin-top:8px">
+      <h2>HOW TO PLAY</h2>
+      <b>Click a berth</b> or its card to lease and run a stall. <b>Fog sells lamps, rain sells noodles, clear sells coils</b> — a gale empties the pier unless the rope gangway is rigged. Locals refuse dear noodles, tourists pay up for lamps; noodles spoil overnight and an unstaffed stall drops its CLOSED shutter. Keys: <b>1–3</b> select, <b>+/-</b> price, <b>B</b> stock, <b>H/F</b> hire/fire, <b>E</b> end day, <b>Space</b> pause, <b>M</b> mute.
+    </section>
+  </section>
+  <aside id="side">
+    <section class="panel" id="ledgerPanel">
+      <h2>NIGHT LEDGER</h2>
+      <div id="ledgerBody"><div class="note">No day closed yet. End a day to read the reckoning.</div></div>
+      <div id="profitBarsWrap">
+        <div id="profitBars"></div>
+        <div class="cap"><span>PROFIT HISTORY</span><span id="profitCap"></span></div>
+      </div>
+      <button data-act="nextDay" id="nextDayBtn" class="brass" disabled>NEXT DAY</button>
+    </section>
+    <section class="panel">
+      <h2>CROWD SEGMENTS</h2>
+      <div class="segrow"><span class="dot" style="background:var(--local)"></span><span class="who">LOCALS</span><span class="what">price-shy · noodles</span><span class="nums" id="segLocal">0 on pier</span></div>
+      <div class="segrow"><span class="dot" style="background:var(--stroller)"></span><span class="who">STROLLERS</span><span class="what">steady · coils</span><span class="nums" id="segStroller">0 on pier</span></div>
+      <div class="segrow"><span class="dot" style="background:var(--tourist)"></span><span class="who">TOURISTS</span><span class="what">pay up · lamps</span><span class="nums" id="segTourist">0 on pier</span></div>
+      <div class="note" id="segToday">Today: nobody has bought yet.</div>
+    </section>
+    <section class="panel">
+      <h2>FORECAST &amp; DEMAND</h2>
+      <div id="forecastStrip"></div>
+      <div id="demandToday"></div>
+    </section>
+    <section class="panel">
+      <h2>UPGRADES <span id="upgradeFor" style="color:var(--ropeDim);letter-spacing:0"></span></h2>
+      <div id="upgradeBox">
+        <button data-act="upgrade" data-arg="gangway">ROPE GANGWAY — $40<small>gale-proof walk (pier)</small></button>
+        <button data-act="upgrade" data-arg="sign">PAINTED SIGN — $35<small>more footfall (pier)</small></button>
+        <button data-act="upgrade" data-arg="shelf">BIG SHELF — $30<small>stock x2 (selected stall)</small></button>
+        <button data-act="upgrade" data-arg="clerk2">SECOND CLERK — $50<small>serves x2 fast (selected stall)</small></button>
+      </div>
+    </section>
+  </aside>
+</main>
 <script type="module" src="./src/boot.js"></script>
 </body>
 </html>

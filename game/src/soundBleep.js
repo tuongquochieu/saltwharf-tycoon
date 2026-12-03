@@ -1,5 +1,7 @@
-// soundBleep.js — little WebAudio bleeps for coins, sales and refusals,
-// synthesized on the spot; no audio files ride along with the game.
+// Little synthesized bleeps for coins, sales and refusals.
+// No audio files ride along with the game; a couple of oscillators
+// shaped on the spot are the whole sound department. Audio only wakes
+// on a real user gesture, so headless screenshot runs stay silent.
 
 let audioCtx = null;
 let muted = false;
