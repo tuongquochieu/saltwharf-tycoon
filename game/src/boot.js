@@ -346,6 +346,8 @@ function syncPanels(force) {
     const owned = hasUpgrade(state, id, sel);
     btn.classList.toggle('owned', owned);
     btn.disabled = owned || state.money < UPGRADES[id].cost || (UPGRADES[id].scope === 'stall' && (sel < 0 || !state.berths[sel].stall));
+    const label = owned ? UPGRADES[id].name + ' ✓ OWNED' : UPGRADES[id].name + ' — $' + UPGRADES[id].cost;
+    if (btn.childNodes[0] && btn.childNodes[0].textContent !== label) btn.childNodes[0].textContent = label;
   });
   syncCards();
   syncLedger();

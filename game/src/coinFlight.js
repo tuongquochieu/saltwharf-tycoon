@@ -1,5 +1,5 @@
 // Income you can watch arrive.
-// Every sale throws three brass coins in a staggered arc from the
+// Every sale throws five brass coins in a staggered arc from the
 // customer's hand to the money plaque; when a coin lands the plaque
 // pulses and the till sound rings.
 
@@ -8,11 +8,11 @@ export const COIN_TARGET = { x: 54, y: 14 }; // centre of the brass money plaque
 export function launchCoins(state, fromX, fromY, count) {
   for (let i = 0; i < count; i += 1) {
     state.coins.push({
-      x0: fromX,
-      y0: fromY,
-      t: -i * 4,
-      dur: 20 + i * 2,
-      lift: 34 + i * 7,
+      x0: fromX + (i % 3) * 2,
+      y0: fromY - (i % 2) * 3,
+      t: -i * 3,
+      dur: 22 + i * 2,
+      lift: 32 + i * 6,
     });
   }
 }

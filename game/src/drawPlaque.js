@@ -178,12 +178,16 @@ export function drawHud(ctx, state) {
   ctx.beginPath();
   ctx.arc(15, 14, 3.4, 0, Math.PI * 2);
   ctx.fill();
-  drawText(ctx, 'MONEY', 24, 5, 1, PAL.ink);
-  drawText(ctx, '$' + state.money, 24, 12, 2, PAL.ink);
+  drawText(ctx, '$', 12.5, 10.5, 1, PAL.brassDark);
+  const moneyText = '$' + state.money;
+  if (textWidth(moneyText, 3) <= 78) {
+    drawText(ctx, moneyText, 24, 4, 3, PAL.ink);
+  } else {
+    drawText(ctx, 'MONEY', 24, 5, 1, PAL.ink);
+    drawText(ctx, moneyText, 24, 12, 2, PAL.ink);
+  }
   drawPlaque(ctx, 108, 3, 72, 23, 'wood');
   drawText(ctx, 'DAY', 114, 5, 1, PAL.rope);
-  const phase = phaseName(state);
-  drawText(ctx, phase, 176 - textWidth(phase, 1), 5, 1, PAL.ropeDim);
   drawText(ctx, state.day + '/' + LAST_DAY, 114, 12, 2, PAL.paper);
   const weather = weatherOnDay(state, state.day);
   drawPlaque(ctx, 184, 3, 128, 23, 'wood');
@@ -225,7 +229,9 @@ export function drawPriceTag(ctx, berth, selected) {
   ctx.fillStyle = PAL.ink;
   ctx.fillRect(r.x + 2, r.y + 2, 2, 2);
   ctx.fillRect(r.x + r.w - 4, r.y + 2, 2, 2);
-  drawTextCentered(ctx, '$' + stall.price, r.x + r.w / 2, r.y + 1, 2, PAL.ink);
+  const tagText = '$' + stall.price;
+  const tagScale = textWidth(tagText, 3) <= r.w - 4 ? 3 : 2;
+  drawTextCentered(ctx, tagText, r.x + r.w / 2, r.y + Math.round((r.h - 7 * tagScale) / 2), tagScale, PAL.ink);
 }
 
 export function drawStockPips(ctx, x, y, stall) {

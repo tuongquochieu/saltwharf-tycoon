@@ -153,7 +153,7 @@ function resolveSale(state, berth, customer) {
     state.tally.bySegment[customer.segment].sold += 1;
     stall.soldToday += 1;
     stall.takingsToday += stall.price;
-    launchCoins(state, customer.x + 4, 126, 3);
+    launchCoins(state, customer.x + 4, 126, 5);
     customer.state = 'leave';
     customer.hopTimer = 9;
     state.events.push('buy');

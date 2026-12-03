@@ -12,12 +12,13 @@ export function drawTitle(ctx, state) {
   ctx.fillStyle = PAL.boardDark;
   ctx.fillRect(28, 70, 6, 82);
   ctx.fillRect(350, 70, 6, 82);
-  drawPlaque(ctx, 36, 16, 312, 58, 'wood');
-  drawTextCenteredShadowed(ctx, 'SALTWHARF', 192, 22, 5, PAL.paper, PAL.ink);
-  drawTextCentered(ctx, 'A PIER TYCOON', 192, 59, 2, PAL.brassLight);
-  drawPlaque(ctx, 60, 80, 264, 17, 'brass');
-  drawTextCentered(ctx, 'REACH $' + GOAL_MONEY + ' BY DAY ' + LAST_DAY, 192, 83, 2, PAL.ink);
-  drawButton(ctx, state, 108, 102, 168, 24, 'LEASE A BERTH', 'startGame', null, { brass: true, scale: 2 });
+  drawPlaque(ctx, 24, 14, 336, 64, 'wood');
+  drawTextCentered(ctx, 'SALTWHARF', 194, 20, 6, PAL.ink);
+  drawTextCentered(ctx, 'SALTWHARF', 192, 18, 6, PAL.paper);
+  drawTextCentered(ctx, 'A PIER TYCOON', 192, 63, 2, PAL.brassLight);
+  drawPlaque(ctx, 60, 86, 264, 17, 'brass');
+  drawTextCentered(ctx, 'REACH $' + GOAL_MONEY + ' BY DAY ' + LAST_DAY, 192, 89, 2, PAL.ink);
+  drawButton(ctx, state, 108, 110, 168, 24, 'LEASE A BERTH', 'startGame', null, { brass: true, scale: 2 });
   drawTextCentered(ctx, 'CLICK A BERTH - SET PRICES - MIND THE WEATHER', 192, 222, 1, PAL.rope);
   drawTextCentered(ctx, 'FOG SELLS LAMPS - RAIN SELLS NOODLES - CLEAR SELLS COILS', 192, 231, 1, PAL.ropeDim);
 }

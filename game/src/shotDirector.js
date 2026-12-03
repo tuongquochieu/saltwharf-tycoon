@@ -91,6 +91,60 @@ export function runUntil(state, predicate, maxTicks) {
   return predicate(state);
 }
 
+// A frozen poster should show the day's best second, not the first
+// second that clears a bar. The cover and pass scenes play their day
+// tick by tick, score every moment (coins mid-arc, queue depth, crowd
+// size, segment mix), keep a snapshot of the highest-scoring one and
+// restore it at the end. Every pixel in the shot is still a moment
+// the simulation genuinely reached.
+function snapshotState(state) {
+  const { rng, ...rest } = state;
+  return JSON.parse(JSON.stringify(rest));
+}
+
+function restoreState(state, snap) {
+  const rng = state.rng;
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, snap);
+  state.rng = rng;
+}
+
+function midArcCoins(state) {
+  return state.coins.filter((c) => c.t > 0 && c.t / c.dur > 0.15 && c.t / c.dur < 0.85).length;
+}
+
+function coverScore(state) {
+  let score = midArcCoins(state) * 6;
+  score += queueLengthAt(state, 0) * 4 + queueLengthAt(state, 1) * 4 + queueLengthAt(state, 2) * 4;
+  score += state.customers.length;
+  score += new Set(state.customers.map((c) => c.segment)).size * 4;
+  score += Math.min(3, state.customers.filter((c) => c.x > 285 && c.state === 'walk').length);
+  if (state.plaquePulse > 0) score += 3;
+  // A poster never shows a refusal: TOO DEAR, SOLD OUT and WALKED OFF
+  // labels all but disqualify the moment.
+  for (const label of state.labels) score -= label.text === 'SOLD OUT' ? 16 : label.text === 'TOO DEAR' ? 12 : 8;
+  return score;
+}
+
+function bestMoment(state, scoreFn, maxTicks, onTick) {
+  let best = null;
+  let bestScore = -Infinity;
+  let t = 0;
+  while (state.screen === 'play' && t < maxTicks) {
+    if (onTick) onTick(state, t);
+    stepWorld(state);
+    t += 1;
+    if (t < 150) continue;
+    const score = scoreFn(state);
+    if (score > bestScore) {
+      bestScore = score;
+      best = snapshotState(state);
+    }
+  }
+  if (best) restoreState(state, best);
+  return bestScore;
+}
+
 function playDaysUntil(state, targetDay) {
   while (state.day < targetDay && state.screen === 'play') {
     autopilotMorning(state);
@@ -114,6 +168,31 @@ function fogDay(state) {
   return 6;
 }
 
+// The cover is the pier at full stretch: every fitting bought (the
+// painted sign thickens the crowd and lengthens the queues the second
+// clerks can hold), shelves stocked deep, then the best-scoring
+// second of the foggy day frozen with coins mid-arc over three busy
+// counters. A money floor keeps the till reading healthy.
+function fitOutPier(state) {
+  const order = [
+    ['sign', -1],
+    ['gangway', -1],
+    ['shelf', 0],
+    ['clerk2', 0],
+    ['shelf', 1],
+    ['shelf', 2],
+    ['clerk2', 1],
+    ['clerk2', 2],
+  ];
+  for (const [id, berth] of order) {
+    const cost = { sign: 35, gangway: 40, shelf: 30, clerk2: 50 }[id];
+    if (state.money - cost >= 250) buyUpgrade(state, id, berth);
+  }
+  state.berths.forEach((berth, i) => {
+    if (berth.stall) hireClerk(state, i);
+  });
+}
+
 function composeCover(state) {
   playDaysUntil(state, fogDay(state));
   buildOut(state);
@@ -123,18 +202,12 @@ function composeCover(state) {
       if (berth.stall) hireClerk(state, i);
     });
   }
+  fitOutPier(state);
   weatherPrices(state);
-  morningStock(state, 11, 0);
-  runUntil(
-    state,
-    (s) =>
-      s.coins.some((c) => c.t >= 5 && c.t <= 17) &&
-      s.customers.length >= 7 &&
-      queueLengthAt(s, 0) >= 2 &&
-      s.customers.some((c) => c.x > 285 && c.state === 'walk') &&
-      new Set(s.customers.map((c) => c.segment)).size >= 2,
-    DAY_TICKS - 200,
-  );
+  morningStock(state, 20, 0);
+  bestMoment(state, coverScore, DAY_TICKS - 120, (s, t) => {
+    if (t % 300 === 299) morningStock(s, 20, 0);
+  });
 }
 
 // Day 6 closes in the red: noodles were over-bought on Day 5, then
@@ -171,6 +244,12 @@ function composeLedger(state) {
   }
 }
 
+function passScore(state) {
+  let score = queueLengthAt(state, 0) * 3 + midArcCoins(state) * 4 + state.customers.length;
+  if (state.labels.some((l) => l.text === 'WALKED OFF' && l.berthIndex === 1 && l.ticks > 30)) score += 16;
+  return score;
+}
+
 function composePass(state) {
   playDaysUntil(state, fogDay(state));
   buildOut(state);
@@ -183,17 +262,9 @@ function composePass(state) {
   weatherPrices(state);
   setPrice(state, 0, 6);
   morningStock(state, 24, 0);
-  let t = 0;
-  while (state.screen === 'play' && t < DAY_TICKS - 60) {
-    const ready =
-      state.coins.some((c) => c.t >= 5 && c.t <= 17) &&
-      queueLengthAt(state, 0) >= 3 &&
-      state.labels.some((l) => l.text === 'WALKED OFF' && l.berthIndex === 1 && l.ticks > 45);
-    if (ready) break;
-    if (t % 240 === 0 && stockOf(state.berths[0].stall) < 8) buyStock(state, 0);
-    stepWorld(state);
-    t += 1;
-  }
+  bestMoment(state, passScore, DAY_TICKS - 60, (s, t) => {
+    if (t % 240 === 0 && stockOf(s.berths[0].stall) < 8) buyStock(s, 0);
+  });
 }
 
 export function composeShot(state, shot) {
@@ -208,7 +279,9 @@ export function composeShot(state, shot) {
   } else if (shot === 'pass') {
     composePass(state);
   }
-  state.selectedBerth = -1;
+  // The cover and pass posters keep the lamp kiosk selected, so its
+  // card and the pier-works panel read as a build menu mid-decision.
+  state.selectedBerth = shot === 'cover' || shot === 'pass' ? 0 : -1;
   state.frozen = true;
   state.events = [];
 }
