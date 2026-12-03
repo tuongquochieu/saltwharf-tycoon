@@ -15,7 +15,11 @@ import { weatherOnDay, tomorrowWeather, forecastStrip, demandWord } from './weat
 import { spoilageLine, spoilageRisk } from './spoilage.js';
 import { phaseName } from './dayClock.js';
 import { drawScene } from './drawPier.js';
-import { beginButtons, drawHud, drawLedger } from './drawPlaque.js';
+import { beginButtons } from './ui/button.js';
+import { drawTopBar, drawNotice, noticeFor } from './ui/hud.js';
+import { drawLedgerPanel } from './ui/nightLedger.js';
+import { drawCover } from './scenes/coverScene.js';
+import { atlasBakeMs, atlasFrameCount } from './assets/atlas.js';
 import { drawTitle, drawEndCard } from './titleCard.js';
 import { shotFromUrl, composeShot } from './shotDirector.js';
 import { bleep, wakeAudio, setMuted } from './soundBleep.js';
@@ -37,6 +41,21 @@ function onScreenChange() {
   else if (state.screen === 'lose') bleep('lose');
 }
 
+// The morning demand notice rides over the pier until dismissed or
+// the morning passes; it never blocks the sim underneath it.
+let noticeDismissedDay = -1;
+
+function noticeVisible() {
+  if (state.screen !== 'play' || state.poster === 'cover') return false;
+  if (state.noticeHold) return true;
+  return state.dayTick < 1050 && noticeDismissedDay !== state.day;
+}
+
+function dismissNotice() {
+  noticeDismissedDay = state.day;
+  state.noticeHold = false;
+}
+
 function doAction(action, arg, berthIndex) {
   wakeAudio();
   const target = berthIndex === undefined ? state.selectedBerth : berthIndex;
@@ -46,7 +65,24 @@ function doAction(action, arg, berthIndex) {
   } else if (action === 'restart') {
     runSeed += 1;
     state = makePier(runSeed);
+    noticeDismissedDay = -1;
     panelCache.clear();
+  } else if (action === 'noticeRaise') {
+    const notice = noticeFor(state);
+    if (notice.berth >= 0 && nudgePrice(state, notice.berth, 1)) bleep('click');
+    dismissNotice();
+  } else if (action === 'noticeLease') {
+    const notice = noticeFor(state);
+    if (notice.emptyBerth >= 0 && leaseStall(state, notice.emptyBerth, notice.typeId)) bleep('build');
+    else bleep('refuse');
+    dismissNotice();
+  } else if (action === 'noticeGangway') {
+    if (buyUpgrade(state, 'gangway', -1)) bleep('build');
+    else bleep('refuse');
+    dismissNotice();
+  } else if (action === 'noticeDismiss') {
+    bleep('click');
+    dismissNotice();
   } else if (action === 'pause') {
     state.paused = !state.paused;
     bleep('click');
@@ -179,15 +215,24 @@ function drainEvents() {
 }
 
 function render() {
+  // The canvas backs at 768x480 device pixels; the world draws in
+  // 384x240 logical pixels under this transform, so atlas sprites
+  // (baked at 2x) land pixel-exact.
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   beginButtons(state);
   if (state.screen === 'title') {
     drawTitle(ctx, state);
   } else if (state.screen === 'play') {
-    drawScene(ctx, state, 'play');
-    drawHud(ctx, state);
+    if (state.poster === 'cover') {
+      drawCover(ctx, state);
+    } else {
+      drawScene(ctx, state, 'play');
+      drawTopBar(ctx, state);
+      if (noticeVisible()) drawNotice(ctx, state);
+    }
   } else if (state.screen === 'ledger') {
     drawScene(ctx, state, 'night');
-    drawLedger(ctx, state);
+    drawLedgerPanel(ctx, state);
   } else {
     drawEndCard(ctx, state);
   }
@@ -354,7 +399,7 @@ function syncPanels(force) {
     const owned = hasUpgrade(state, id, sel);
     btn.classList.toggle('owned', owned);
     btn.disabled = owned || state.money < UPGRADES[id].cost || (UPGRADES[id].scope === 'stall' && (sel < 0 || !state.berths[sel].stall));
-    const label = owned ? UPGRADES[id].name + ' ✓ OWNED' : UPGRADES[id].name + ' — $' + UPGRADES[id].cost;
+    const label = owned ? UPGRADES[id].name + ' - OWNED' : UPGRADES[id].name + ' — $' + UPGRADES[id].cost;
     if (btn.childNodes[0] && btn.childNodes[0].textContent !== label) btn.childNodes[0].textContent = label;
   });
   syncCards();
@@ -410,6 +455,10 @@ window.saltwharf = {
       screen: state.screen,
       money: state.money,
       day: state.day,
+      poster: state.poster || null,
+      notice: noticeVisible() ? noticeFor(state).title : null,
+      atlasMs: atlasBakeMs,
+      atlasFrames: atlasFrameCount,
       customers: state.customers.length,
       coins: state.coins.length,
       berths: state.berths.map((b) =>
@@ -433,5 +482,9 @@ window.saltwharf = {
     upgrade: (id, i) => buyUpgrade(state, id, i),
     endDay: () => doAction('endDay'),
     nextDay: () => doAction('nextDay'),
+    noticeRaise: () => doAction('noticeRaise'),
+    noticeLease: () => doAction('noticeLease'),
+    noticeGangway: () => doAction('noticeGangway'),
+    noticeDismiss: () => doAction('noticeDismiss'),
   },
 };

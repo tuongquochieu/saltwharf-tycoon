@@ -87,5 +87,5 @@ export function suggestedPrice(state, berthIndex) {
 
 export function priceTagRect(berthIndex) {
   const cx = [70, 192, 314][berthIndex];
-  return { x: cx + 20, y: 107, w: 38, h: 22 };
+  return { x: cx + 12, y: 108, w: 50, h: 24 };
 }

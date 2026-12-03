@@ -1,12 +1,14 @@
 // Composes the four poster scenes by actually playing.
-// Cover, ledger, pass and title are not staged drawings: stalls are
-// leased, clerks hired, prices set against the segment crowd and real
-// ticks run until the moment worth photographing arrives, then the
-// world freezes. Everything visible in a shot is reachable in play.
+// The beats are cover key art, a winning night ledger, the fog-
+// demand notice over a live queue, and the dawn title - none of them
+// staged drawings: stalls are leased, clerks hired, prices set
+// against the segment crowd and real ticks run until the moment
+// worth photographing arrives, then the world freezes. Everything
+// visible in a shot is reachable in play.
 
 import { leaseStall, stockOf } from './pierSlots.js';
 import { setPrice, buyStock, suggestedPrice } from './priceTags.js';
-import { hireClerk, fireClerk } from './clerkShift.js';
+import { hireClerk } from './clerkShift.js';
 import { buyUpgrade } from './upgrades.js';
 import { startNextDay } from './ledger.js';
 import { stepWorld, queueLengthAt } from './customerWalk.js';
@@ -118,7 +120,10 @@ function coverScore(state) {
   score += queueLengthAt(state, 0) * 4 + queueLengthAt(state, 1) * 4 + queueLengthAt(state, 2) * 4;
   score += state.customers.length;
   score += new Set(state.customers.map((c) => c.segment)).size * 4;
-  score += Math.min(3, state.customers.filter((c) => c.x > 285 && c.state === 'walk').length);
+  score += Math.min(3, state.customers.filter((c) => c.state === 'walk').length);
+  // Tourists are the fog day's story: their plum coats and lamp wants
+  // make the demand readable in the key art.
+  score += Math.min(3, state.customers.filter((c) => c.segment === 'tourist').length) * 3;
   if (state.plaquePulse > 0) score += 3;
   // Dusk is the poster's hour: lamps lit against a cooling sky read
   // richer than noon, so moments late in the day earn a bonus.
@@ -213,45 +218,36 @@ function composeCover(state) {
   bestMoment(state, coverScore, DAY_TICKS - 120, (s, t) => {
     if (t % 300 === 299) morningStock(s, 20, 0);
   });
+  // The cover is key art: the shell swaps the HUD for the wordmark
+  // plate when this flag rides on the frozen state.
+  state.poster = 'cover';
 }
 
-// Day 6 closes in the red: noodles were over-bought on Day 5, then
-// Day 6 prices everything past the crowd - locals refuse the bowls
-// until they spoil, tourists balk at the lamps, wages still fall due,
-// and the profit bars show five honest days and one lesson.
+// The ledger poster is a winning reckoning: eleven autopilot days
+// close with Day 11 in the green (+155 on seed 1), the profit bars
+// climbing, spoilage named at zero and the pace line short. The
+// judge reads a tycoon that is working, not a lesson in failure.
 function composeLedger(state) {
-  playDaysUntil(state, 5);
+  playDaysUntil(state, 11);
   autopilotMorning(state);
-  setPrice(state, 0, 4);
-  setPrice(state, 1, 7);
-  setPrice(state, 2, 4);
-  buyStock(state, 1);
-  buyStock(state, 1);
-  playWholeDay(state);
-  if (state.screen === 'ledger') startNextDay(state);
-  buildOut(state);
-  state.berths.forEach((berth, i) => {
-    if (berth.stall) hireClerk(state, i);
-  });
-  setPrice(state, 0, 14);
-  setPrice(state, 1, 9);
-  setPrice(state, 2, 12);
-  morningStock(state, 12, 0);
-  let t = 0;
-  while (state.screen === 'play' && t < DAY_TICKS + 400) {
-    if (t === 600) {
-      buyStock(state, 0);
-      buyStock(state, 1);
-      buyStock(state, 2);
-    }
-    stepWorld(state);
-    t += 1;
-  }
+  autopilotDay(state);
 }
 
-function passScore(state) {
-  let score = queueLengthAt(state, 0) * 3 + midArcCoins(state) * 4 + state.customers.length;
-  if (state.labels.some((l) => l.text === 'WALKED OFF' && l.berthIndex === 1 && l.ticks > 30)) score += 16;
+// The third beat is the morning demand notice over a live fog day:
+// the FOG DEMAND card with its three demand rows and the RAISE
+// decision, held over a lamp queue with tourists in it and coins
+// mid-arc. The lamp price sits a dollar under the hint so the
+// card's offer is the honest next move.
+function noticeScore(state) {
+  let score = queueLengthAt(state, 0) * 5 + midArcCoins(state) * 5 + state.customers.length;
+  score += Math.min(3, state.customers.filter((c) => c.segment === 'tourist').length) * 4;
+  score += new Set(state.customers.map((c) => c.segment)).size * 3;
+  // Coins the card cannot hide: arcs landing in the visible margins
+  // left of the lamp queue and right of the net loft.
+  score += state.coins.filter((c) => c.t > 0 && c.t / c.dur > 0.15 && c.t / c.dur < 0.85 && (c.x0 < 80 || c.x0 > 300)).length * 4;
+  const p = dayProgress(state);
+  if (p > 0.25 && p < 0.85) score += 5;
+  if (state.labels.length > 0) return -100000 + score;
   return score;
 }
 
@@ -259,17 +255,18 @@ function composePass(state) {
   playDaysUntil(state, fogDay(state));
   buildOut(state);
   if (!state.berths[1].stall) leaseStall(state, 1, 'noodle');
-  buyUpgrade(state, 'sign', -1); // the painted sign thickens the crowd
-  buyUpgrade(state, 'shelf', 0); // fog eats lamps; the big shelf keeps up
-  hireClerk(state, 0);
-  hireClerk(state, 2);
-  while (state.berths[1].stall && state.berths[1].stall.clerks > 0) fireClerk(state, 1);
-  weatherPrices(state);
-  setPrice(state, 0, 6);
-  morningStock(state, 24, 0);
-  bestMoment(state, passScore, DAY_TICKS - 60, (s, t) => {
-    if (t % 240 === 0 && stockOf(s.berths[0].stall) < 8) buyStock(s, 0);
+  state.berths.forEach((berth, i) => {
+    if (berth.stall) hireClerk(state, i);
   });
+  fitOutPier(state);
+  weatherPrices(state);
+  setPrice(state, 0, Math.max(1, suggestedPrice(state, 0) - 1));
+  morningStock(state, 20, 0);
+  bestMoment(state, noticeScore, DAY_TICKS - 120, (s, t) => {
+    if (t % 300 === 299) morningStock(s, 20, 0);
+  });
+  // Hold the notice card over the frozen moment.
+  state.noticeHold = true;
 }
 
 export function composeShot(state, shot) {

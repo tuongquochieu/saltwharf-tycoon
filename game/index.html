@@ -63,6 +63,10 @@
     box-shadow: inset 0 1px 0 rgba(255,246,216,0.12), 0 2px 4px rgba(0,0,0,0.3);
   }
   .stat b { display: block; font-size: 24px; color: var(--paper); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .stat .ic { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
+  .stat .ic.coin { border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--brassLight), var(--brass) 65%, var(--brassDark)); box-shadow: inset 0 0 0 1px var(--brassDark); }
+  .stat .ic.cal { border-radius: 2px; background: linear-gradient(180deg, var(--noodle) 0 4px, var(--paper) 4px); box-shadow: inset 0 0 0 1px rgba(10,20,30,0.5); }
+  .stat .ic.wx { background: repeating-linear-gradient(180deg, #d5dde2 0 2px, transparent 2px 4px); border-radius: 1px; }
   .stat.brass { background: linear-gradient(180deg, var(--brassLight), var(--brass)); color: #5c430f; border-color: var(--brassDark); }
   .stat.brass b { color: var(--ink); }
   .goalwrap { font-size: 11px; letter-spacing: 1px; color: var(--ropeDim); }
@@ -210,9 +214,9 @@
 <body>
 <header>
   <div class="brand"><span class="salt">SALT</span>WHARF<span>A PIER TYCOON</span></div>
-  <div class="stat brass">MONEY<b id="moneyVal">$220</b></div>
-  <div class="stat">DAY<b><span id="dayVal">1/30</span> <span id="phaseVal" style="font-size:12px;color:var(--ropeDim)">DAWN</span></b></div>
-  <div class="stat">WEATHER<b><span id="weatherVal">FOG</span> <span id="tmrVal" style="font-size:12px;color:var(--ropeDim)">TMR -</span></b></div>
+  <div class="stat brass"><span class="ic coin"></span>MONEY<b id="moneyVal">$220</b></div>
+  <div class="stat"><span class="ic cal"></span>DAY<b><span id="dayVal">1/30</span> <span id="phaseVal" style="font-size:12px;color:var(--ropeDim)">DAWN</span></b></div>
+  <div class="stat"><span class="ic wx"></span>WEATHER<b><span id="weatherVal">FOG</span> <span id="tmrVal" style="font-size:12px;color:var(--ropeDim)">TMR -</span></b></div>
   <div class="goalwrap">GOAL $1,500 BY DAY 30<div class="goalbar"><div id="goalFill"></div></div></div>
   <div class="topbtns">
     <button data-act="pause" id="pauseBtn">PAUSE</button>
@@ -231,7 +235,7 @@
 </div>
 <main>
   <section id="stage">
-    <canvas id="game" width="384" height="240" aria-label="Saltwharf: lease berths on a pier, set prices against the weather and the crowd segments, staff the stalls and reach $1,500 by day 30"></canvas>
+    <canvas id="game" width="768" height="480" aria-label="Saltwharf: lease berths on a pier, set prices against the weather and the crowd segments, staff the stalls and reach $1,500 by day 30"></canvas>
     <div id="cards">
       <article class="card" data-berth="0">
         <h3 class="cardName">BERTH 1</h3>
