@@ -6,6 +6,13 @@
 // its sprite at the origin in logical pixels; the atlas baker scales
 // 2x into device pixels. Silhouette first: each stall and each crowd
 // segment must read with its label covered.
+//
+// r6 clarity pass: every stall is built around ONE oversized
+// signature prop readable at contact-sheet size - the lamp kiosk's
+// ribbed lanterns and counter lamp, the noodle barge's giant bowl
+// with chopsticks and noren, the net loft's diamond net and rope
+// coils. Hero shapes are stepped pixel forms with 1px ink outlines;
+// the icon set is explicit 8x8 pixel maps, copies of the heroes.
 
 import { PAL } from '../palette.js';
 
@@ -46,6 +53,49 @@ function L(ctx, x1, y1, x2, y2, color, w) {
   ctx.stroke();
 }
 
+// A 1px ink outline around a rectangle: the hard edge that keeps a
+// shape readable when the contact sheet shrinks it.
+function inkBox(ctx, x, y, w, h) {
+  R(ctx, x, y, w, 1, PAL.ink);
+  R(ctx, x, y + h - 1, w, 1, PAL.ink);
+  R(ctx, x, y, 1, h, PAL.ink);
+  R(ctx, x + w - 1, y, 1, h, PAL.ink);
+}
+
+// A stepped disc: rows of exact rectangles approximating a circle,
+// so hero round shapes (bowls, coils, lanterns) bake without the
+// anti-aliased fringe an arc leaves at this size.
+function stepDisc(ctx, cx, cy, r, color) {
+  for (let dy = -r; dy <= r; dy += 1) {
+    const half = Math.floor(Math.sqrt(r * r - dy * dy));
+    R(ctx, cx - half, cy + dy, half * 2 + 1, 1, color);
+  }
+}
+
+function stepRing(ctx, cx, cy, r, color, hole) {
+  stepDisc(ctx, cx, cy, r, color);
+  if (hole) stepDisc(ctx, cx, cy, Math.max(1, r - 2), hole);
+}
+
+// A stepped ellipse (bowl rims, broth surfaces).
+function stepEllipse(ctx, cx, cy, rx, ry, color) {
+  for (let dy = -ry; dy <= ry; dy += 1) {
+    const half = Math.floor(rx * Math.sqrt(1 - (dy * dy) / (ry * ry)));
+    R(ctx, cx - half, cy + dy, half * 2 + 1, 1, color);
+  }
+}
+
+// A stepped diagonal: whole-pixel steps along a slope, for
+// chopsticks, oars and rigging that must stay crisp.
+function stepLine(ctx, x1, y1, x2, y2, color, w) {
+  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
+  for (let i = 0; i <= steps; i += 1) {
+    const x = Math.round(x1 + ((x2 - x1) * i) / steps);
+    const y = Math.round(y1 + ((y2 - y1) * i) / steps);
+    R(ctx, x, y, w || 1, w || 1, color);
+  }
+}
+
 // A striped awning with a scalloped valance: the stall's roofline.
 function awning(ctx, x, y, w, colorA, colorB) {
   P(ctx, [[x, y + 12], [x + w, y + 12], [x + w - 8, y], [x + 8, y]], colorA);
@@ -61,6 +111,7 @@ function awning(ctx, x, y, w, colorA, colorB) {
     ctx.fill();
   }
   R(ctx, x, y + 11, w, 2, PAL.inkSoft);
+  L(ctx, x + 8, y, x + w - 8, y, PAL.ink, 1.4);
 }
 
 // Warm stall interior: three flat bands plus a baked pool of lamplight
@@ -83,114 +134,278 @@ function hangingLamp(ctx, x, y, body) {
   R(ctx, x - 2.8, y + 7, 5.6, 1.4, PAL.inkSoft);
 }
 
-// Lamp kiosk, 92x96, blitted at (berth centre - 46, 56). A tall mast
-// with three lanterns gives it the pier's tallest silhouette; the
-// window row of five lamps is its trade mark.
-export function paintLampStall(ctx) {
-  // Mast and its lantern cluster.
-  R(ctx, 5, 6, 3.4, 90, PAL.boardDark);
-  R(ctx, 5, 6, 1.4, 90, PAL.boardLight);
-  R(ctx, 1, 9, 16, 2.6, PAL.boardDark);
-  hangingLamp(ctx, 4, 15, PAL.lampGlow);
-  hangingLamp(ctx, 12, 19, PAL.brassLight);
-  hangingLamp(ctx, 5, 27, PAL.lampGlow);
-  D(ctx, 6.7, 5, 2.4, PAL.brassDark);
-  // Awning and walls.
-  awning(ctx, 14, 24, 76, PAL.teal, PAL.paper);
-  R(ctx, 18, 40, 68, 56, PAL.board);
-  ctx.fillStyle = PAL.boardDark;
-  for (let x = 26; x < 86; x += 9) ctx.fillRect(x, 40, 1, 56);
-  R(ctx, 18, 40, 68, 3, PAL.boardLight);
-  R(ctx, 18, 93, 68, 3, PAL.boardDark);
-  // Window with its row of lamps.
-  interior(ctx, 24, 46, 56, 32);
-  for (let i = 0; i < 5; i += 1) {
-    hangingLamp(ctx, 31 + i * 10.5, 54 + (i % 2) * 3, PAL.lampGlow);
-  }
-  R(ctx, 24, 74, 56, 2, PAL.boardDark);
-  // Counter and front.
-  R(ctx, 14, 78, 76, 4, PAL.boardLight);
-  R(ctx, 14, 78, 76, 1.4, PAL.boardPale);
-  R(ctx, 18, 82, 68, 14, PAL.boardDark);
-  L(ctx, 18, 89, 86, 89, PAL.inkSoft, 1.2);
-  // A crate of spare lamps at the side.
-  R(ctx, 79, 84, 12, 12, PAL.boardLight);
-  R(ctx, 79, 84, 12, 2, PAL.boardDark);
-  D(ctx, 83, 82.6, 2.2, PAL.lampGlow);
-  D(ctx, 88, 82.6, 2.2, PAL.brassLight);
+// The lamp kiosk's signature prop: a big ribbed lantern, 13x19 -
+// stepped glass body with ink outline, two rib lines, a hard core
+// highlight. Readable as "lamp" with the sign covered.
+function paintHeroLantern(ctx, x, y, body) {
+  R(ctx, x + 5, y - 5, 2, 5, PAL.ropeDim);
+  R(ctx, x + 2, y, 9, 2, PAL.ink);
+  R(ctx, x + 1, y + 2, 11, 12, body);
+  inkBox(ctx, x + 1, y + 2, 11, 12);
+  R(ctx, x + 4, y + 3, 1.6, 10, PAL.inkSoft);
+  R(ctx, x + 8, y + 3, 1.6, 10, PAL.inkSoft);
+  R(ctx, x + 5.4, y + 5, 2.4, 6, PAL.lampCore);
+  R(ctx, x + 2, y + 14, 9, 2, PAL.ink);
+  R(ctx, x + 5, y + 16, 2, 2, PAL.brassDark);
 }
 
-// Noodle barge, 100x92, blitted at (centre - 50, 60). A hull, a cabin
-// and a chimney: the steam column (separate blits) is its silhouette.
+// A counter lamp with a stepped flame: the lamp stall's second hero,
+// planted on the counter where the clerk's hands are.
+function paintCounterLamp(ctx, x, y) {
+  R(ctx, x + 4, y + 17, 10, 2.4, PAL.ink);
+  R(ctx, x + 7, y + 12, 3.6, 5, PAL.brassDark);
+  R(ctx, x + 1, y + 1, 16, 12, PAL.lampGlow);
+  inkBox(ctx, x + 1, y + 1, 16, 12);
+  R(ctx, x + 8, y + 3, 2.4, 4, PAL.amber);
+  R(ctx, x + 6.6, y + 6, 5.2, 3, PAL.amber);
+  R(ctx, x + 8.4, y + 4.6, 1.6, 3.4, PAL.lampCore);
+  R(ctx, x + 4, y - 1.4, 10, 2.4, PAL.ink);
+  R(ctx, x + 2.4, y + 2, 1.6, 10, PAL.inkSoft);
+  R(ctx, x + 14, y + 2, 1.6, 10, PAL.inkSoft);
+}
+
+// The noodle barge's signature prop: a giant bowl, 48 wide - stepped
+// rim and broth, noodle squiggles, chopsticks lifting strands.
+function paintHeroBowl(ctx, cx, rimY) {
+  // Chopsticks rising to the upper left (clear of the price tag at
+  // the stall's right shoulder), strands hanging from them.
+  stepLine(ctx, cx - 5, rimY - 2, cx - 19, rimY - 20, PAL.inkSoft, 2);
+  stepLine(ctx, cx - 9, rimY - 2, cx - 22, rimY - 18, PAL.boardDark, 2);
+  for (const sx of [cx - 13, cx - 10, cx - 7]) {
+    R(ctx, sx, rimY - 11, 1.8, 5, '#f2d38a');
+    R(ctx, sx + 1, rimY - 6, 1.8, 5, '#f2d38a');
+    R(ctx, sx, rimY - 2, 1.8, 3, '#f2d38a');
+  }
+  // Broth surface with three noodle squiggles.
+  stepEllipse(ctx, cx, rimY, 24, 4.6, PAL.paper);
+  stepEllipse(ctx, cx, rimY, 21, 3.4, '#f7e8c8');
+  for (const [ox, oy] of [[-14, -1], [-3, 0], [8, -1]]) {
+    R(ctx, cx + ox, rimY + oy, 3.4, 1.6, '#e8b23e');
+    R(ctx, cx + ox + 3.4, rimY + oy + 1.2, 3.4, 1.6, '#e8b23e');
+    R(ctx, cx + ox + 6.8, rimY + oy, 3.4, 1.6, '#e8b23e');
+  }
+  stepEllipse(ctx, cx - 16, rimY - 1, 3.4, 1.8, PAL.up);
+  stepEllipse(ctx, cx + 16, rimY, 3.4, 1.8, PAL.noodleRed);
+  // Bowl body: stepped trapezoid, red with a paper band and foot.
+  for (let i = 0; i < 12; i += 1) {
+    const w = 48 - i * 2.6;
+    R(ctx, cx - w / 2, rimY + 3 + i, w, 1, i === 2 ? PAL.paper : PAL.noodleRed);
+  }
+  R(ctx, cx - 24, rimY + 2, 1.8, 12, PAL.ink);
+  R(ctx, cx + 22.2, rimY + 2, 1.8, 12, PAL.ink);
+  R(ctx, cx - 9, rimY + 15, 18, 2.6, PAL.noodleDark);
+  R(ctx, cx - 9, rimY + 15, 18, 1, PAL.ink);
+}
+
+// The noren curtain: three hanging strips under the noodle awning,
+// red and paper with a ring emblem - a second noodle-shop tell.
+function paintNorenCurtain(ctx, x, y) {
+  const strips = [PAL.noodleRed, PAL.paper, PAL.noodleRed];
+  strips.forEach((color, i) => {
+    const sx = x + i * 15;
+    R(ctx, sx, y, 13, 13, color);
+    inkBox(ctx, sx, y, 13, 13);
+    if (color === PAL.noodleRed) {
+      stepRing(ctx, sx + 6, y + 6, 3, PAL.paper, PAL.noodleRed);
+    } else {
+      stepRing(ctx, sx + 6, y + 6, 3, PAL.noodleRed, PAL.paper);
+    }
+  });
+  R(ctx, x - 2, y - 2, 47, 2, PAL.ink);
+}
+
+// The net loft's signature prop: an oversized rope coil - stepped
+// concentric rings with an ink outer edge, larger than the price tag.
+function paintHeroCoil(ctx, cx, cy, r) {
+  stepDisc(ctx, cx, cy, r, PAL.ink);
+  stepDisc(ctx, cx, cy, r - 1, PAL.rope);
+  stepDisc(ctx, cx, cy, Math.round(r * 0.68), PAL.ropeDim);
+  stepDisc(ctx, cx, cy, Math.round(r * 0.48), PAL.rope);
+  stepDisc(ctx, cx, cy, Math.max(2, Math.round(r * 0.26)), PAL.inkSoft);
+  R(ctx, cx - r + 2, cy - r + 2, 3, 2, PAL.paper);
+}
+
+// A diamond-mesh net panel: crisp diagonal lattice with a rope border.
+function paintDiamondNet(ctx, x, y, w, h, alpha) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.strokeStyle = `rgba(228,212,176,${alpha})`;
+  ctx.lineWidth = 1.3;
+  for (let i = -h; i < w + h; i += 6) {
+    ctx.beginPath();
+    ctx.moveTo(x + i, y);
+    ctx.lineTo(x + i + h, y + h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + i, y);
+    ctx.lineTo(x + i - h, y + h);
+    ctx.stroke();
+  }
+  ctx.restore();
+  R(ctx, x, y, w, 1.6, PAL.ropeDim);
+  R(ctx, x, y + h - 1.6, w, 1.6, PAL.ropeDim);
+}
+
+// A red-and-white harbour buoy, ink-outlined: the net loft's colour pop.
+function paintBuoyProp(ctx, x, y) {
+  R(ctx, x + 3, y - 4, 1.6, 4, PAL.ropeDim);
+  stepDisc(ctx, x + 4, y + 4, 5, PAL.ink);
+  stepDisc(ctx, x + 4, y + 4, 4, PAL.paper);
+  R(ctx, x, y + 1, 9, 3, PAL.noodleRed);
+  R(ctx, x + 2.4, y - 1, 3.4, 2, PAL.inkSoft);
+}
+
+// Lamp kiosk, 92x96 at (centre - 46, 56). Signature: ribbed
+// lantern cluster + flamed counter lamp under a peaked teal gable.
+export function paintLampStall(ctx) {
+  // Mast with its lantern cluster (tops sit behind the sign band;
+  // the lanterns themselves hang below it, in the clear).
+  R(ctx, 3, 8, 4.4, 88, PAL.boardDark);
+  R(ctx, 3, 8, 1.6, 88, PAL.boardLight);
+  R(ctx, 3, 8, 1, 88, PAL.ink);
+  R(ctx, 0, 12, 20, 3, PAL.boardDark);
+  stepDisc(ctx, 5, 6, 3, PAL.brassDark);
+  paintHeroLantern(ctx, 0, 30, PAL.lampGlow);
+  paintHeroLantern(ctx, 11, 44, PAL.brassLight);
+  // Peaked gable roof with ink outline and a brass finial.
+  P(ctx, [[12, 46], [90, 46], [51, 24]], PAL.teal);
+  P(ctx, [[51, 24], [90, 46], [51, 46]], PAL.tealDark);
+  stepLine(ctx, 12, 46, 51, 24, PAL.ink, 2);
+  stepLine(ctx, 51, 24, 90, 46, PAL.ink, 2);
+  R(ctx, 49, 20, 4, 5, PAL.brassDark);
+  stepDisc(ctx, 51, 19, 2.4, PAL.brassLight);
+  for (let vx = 13; vx < 88; vx += 7) {
+    ctx.fillStyle = PAL.teal;
+    ctx.beginPath();
+    ctx.arc(vx + 3, 46, 3.2, 0, Math.PI);
+    ctx.fill();
+  }
+  R(ctx, 12, 45, 78, 2, PAL.ink);
+  // Walls.
+  R(ctx, 16, 48, 72, 48, PAL.board);
+  ctx.fillStyle = PAL.boardDark;
+  for (let x = 25; x < 88; x += 9) ctx.fillRect(x, 48, 1, 48);
+  R(ctx, 16, 48, 72, 3, PAL.boardLight);
+  R(ctx, 16, 93, 72, 3, PAL.boardDark);
+  inkBox(ctx, 16, 48, 72, 48);
+  // Window: three hero lanterns in a row over a warm interior.
+  interior(ctx, 22, 52, 58, 26);
+  inkBox(ctx, 22, 52, 58, 26);
+  paintHeroLantern(ctx, 26, 54, PAL.lampGlow);
+  paintHeroLantern(ctx, 43, 54, PAL.brassLight);
+  paintHeroLantern(ctx, 60, 54, PAL.lampGlow);
+  R(ctx, 22, 76, 58, 2, PAL.boardDark);
+  // Counter with the flamed counter lamp at its right end.
+  R(ctx, 12, 80, 78, 4, PAL.boardLight);
+  R(ctx, 12, 80, 78, 1.4, PAL.boardPale);
+  R(ctx, 12, 83, 78, 1.4, PAL.ink);
+  paintCounterLamp(ctx, 72, 60);
+  R(ctx, 16, 84, 72, 12, PAL.boardDark);
+  L(ctx, 16, 90, 88, 90, PAL.inkSoft, 1.2);
+  // A crate of glass chimneys at the counter's foot.
+  R(ctx, 74, 84, 14, 12, PAL.boardLight);
+  inkBox(ctx, 74, 84, 14, 12);
+  R(ctx, 74, 84, 14, 2, PAL.boardDark);
+  for (const cx2 of [77, 81, 85]) {
+    R(ctx, cx2, 79, 3, 6, PAL.waterPale);
+    R(ctx, cx2, 79, 3, 1.4, PAL.brassDark);
+    R(ctx, cx2, 79, 1, 6, PAL.ink);
+  }
+}
+
+// Noodle barge, 100x92 at (centre - 50, 60). Signature: giant bowl
+// + noren curtain + steaming pot on a hull - the stall that floats.
 export function paintNoodleStall(ctx) {
   // Chimney with a soot cap.
-  R(ctx, 70, 20, 8, 16, PAL.inkSoft);
-  R(ctx, 68, 17, 12, 4, PAL.boardDark);
-  R(ctx, 71.4, 20, 2, 16, PAL.board);
-  // Cabin and awning.
+  R(ctx, 72, 16, 8, 20, PAL.inkSoft);
+  R(ctx, 70, 13, 12, 4, PAL.boardDark);
+  R(ctx, 73.4, 16, 2, 20, PAL.board);
+  inkBox(ctx, 72, 16, 8, 20);
+  // Cabin and flat striped awning.
   R(ctx, 10, 46, 80, 34, PAL.board);
   ctx.fillStyle = PAL.boardDark;
   for (let x = 19; x < 90; x += 10) ctx.fillRect(x, 46, 1, 34);
+  inkBox(ctx, 10, 46, 80, 34);
   awning(ctx, 6, 34, 88, PAL.noodleRed, PAL.paper);
-  // Window: the big pot and a stack of bowls.
-  interior(ctx, 16, 50, 68, 26);
-  D(ctx, 33, 70, 9.4, '#3a3f44');
-  D(ctx, 33, 67.6, 7.4, PAL.paper);
-  D(ctx, 33, 66.8, 4.8, '#f7e8c8');
-  R(ctx, 24, 72, 18, 3, '#2c3034');
+  // Window interior behind the heroes.
+  interior(ctx, 14, 50, 72, 26);
+  inkBox(ctx, 14, 50, 72, 26);
+  // The steaming pot, left: stepped body, broth disc, static puffs.
+  stepDisc(ctx, 25, 60, 3, '#fffaf0');
+  stepDisc(ctx, 29, 55, 2.4, '#fffaf0');
+  R(ctx, 15, 64, 20, 11, '#3a3f44');
+  inkBox(ctx, 15, 64, 20, 11);
+  stepEllipse(ctx, 25, 64, 9, 2.6, '#f7e8c8');
+  R(ctx, 19, 63, 3, 1.4, '#e8b23e');
+  R(ctx, 26, 64, 3, 1.4, '#e8b23e');
+  R(ctx, 13, 67, 3, 2, PAL.inkSoft);
+  R(ctx, 34, 67, 3, 2, PAL.inkSoft);
+  R(ctx, 15, 73, 20, 2, '#2c3034');
+  // Noren curtain across the window top, left of the bowl.
+  paintNorenCurtain(ctx, 12, 48);
+  // The giant bowl, right of the clerks, chopsticks up - drawn last
+  // so it stands in front of the curtain, on its counter shelf. Rim
+  // above clerk head height so the bowl reads over the queue.
+  R(ctx, 48, 69, 48, 3, PAL.boardLight);
+  R(ctx, 48, 71, 48, 1.4, PAL.ink);
+  R(ctx, 52, 72, 3, 6, PAL.boardDark);
+  R(ctx, 90, 72, 3, 6, PAL.boardDark);
+  paintHeroBowl(ctx, 72, 52);
+  // Stack of spare bowls at the shelf's right end.
   for (let i = 0; i < 3; i += 1) {
-    R(ctx, 58 + i * 9, 68, 7, 2.2, PAL.noodleRed);
-    R(ctx, 59 + i * 9, 70.2, 5, 1.6, PAL.noodleDark);
+    const sy = 66 - i * 3.4;
+    P(ctx, [[90, sy], [99, sy], [97, sy + 3], [92, sy + 3]], i % 2 ? PAL.paper : PAL.noodleRed);
+    R(ctx, 90, sy, 9, 1, PAL.ink);
   }
-  hangingLamp(ctx, 70, 56, PAL.noodleRed);
-  hangingLamp(ctx, 79, 56, PAL.noodleRed);
   // Counter, then the hull it floats on.
-  R(ctx, 6, 76, 88, 4, PAL.boardLight);
-  R(ctx, 6, 76, 88, 1.4, PAL.boardPale);
-  P(ctx, [[2, 80], [98, 80], [88, 92], [12, 92]], PAL.boardDark);
-  R(ctx, 2, 80, 96, 2.6, PAL.boardLight);
-  L(ctx, 14, 88, 86, 88, PAL.inkSoft, 1.4);
+  R(ctx, 6, 78, 88, 4, PAL.boardLight);
+  R(ctx, 6, 78, 88, 1.4, PAL.boardPale);
+  R(ctx, 6, 81, 88, 1.4, PAL.ink);
+  P(ctx, [[2, 82], [98, 82], [88, 92], [12, 92]], PAL.boardDark);
+  R(ctx, 2, 82, 96, 2.6, PAL.boardLight);
+  R(ctx, 4, 86, 92, 2, PAL.noodleRed);
+  L(ctx, 14, 90, 86, 90, PAL.inkSoft, 1.4);
 }
 
-// Net loft, 100x96, blitted at (centre - 50, 56). An A-frame with a
-// drying net and rope reels: the only stall with sky through it.
+// Net loft, 100x96 at (centre - 50, 56). Signature: diamond net +
+// oversized rope coils + red buoys on a thickened A-frame.
 export function paintNetStall(ctx) {
-  L(ctx, 8, 96, 50, 6, PAL.boardDark, 5);
-  L(ctx, 92, 96, 50, 6, PAL.boardDark, 5);
-  L(ctx, 8, 96, 50, 6, PAL.boardLight, 1.6);
-  L(ctx, 24, 34, 76, 34, PAL.boardDark, 4);
-  L(ctx, 17, 58, 83, 58, PAL.boardDark, 3);
-  D(ctx, 50, 5, 3, PAL.brassDark);
-  // The drying net: diamond mesh on the right slope.
-  ctx.strokeStyle = 'rgba(228,212,176,0.55)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 6; i += 1) {
-    L(ctx, 54 + i * 5, 14 + i * 4, 70 + i * 3.4, 52 + i * 1.6, 'rgba(228,212,176,0.55)', 1);
-    L(ctx, 56 + i * 5, 32 + i * 5, 76 + i * 2.4, 18 + i * 5, 'rgba(228,212,176,0.55)', 1);
-  }
-  // Rope reels hanging from the crossbars.
-  for (const [rx, ry] of [[30, 48], [45, 54], [62, 48], [74, 56]]) {
-    ctx.strokeStyle = PAL.rope;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 6.2, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = PAL.ropeDim;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 3, 0, Math.PI * 2);
-    ctx.stroke();
-    L(ctx, rx, 34, rx, ry - 6, PAL.ropeDim, 1.2);
-  }
-  // Counter crate with a coiled rope on top.
-  R(ctx, 22, 78, 56, 18, PAL.board);
-  R(ctx, 22, 78, 56, 3, PAL.boardLight);
-  L(ctx, 22, 87, 78, 87, PAL.boardDark, 1.4);
-  ctx.strokeStyle = PAL.rope;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(66, 76, 4.6, 0, Math.PI * 2);
-  ctx.stroke();
+  // A-frame timbers, thick with ink edges.
+  stepLine(ctx, 6, 96, 50, 8, PAL.boardDark, 6);
+  stepLine(ctx, 94, 96, 50, 8, PAL.boardDark, 6);
+  stepLine(ctx, 9, 94, 50, 12, PAL.boardLight, 2);
+  stepLine(ctx, 91, 94, 50, 12, PAL.inkSoft, 2);
+  R(ctx, 22, 32, 56, 4, PAL.boardDark);
+  R(ctx, 22, 32, 56, 1.4, PAL.ink);
+  R(ctx, 15, 56, 70, 3.4, PAL.boardDark);
+  stepDisc(ctx, 50, 6, 3.4, PAL.ink);
+  stepDisc(ctx, 50, 6, 2.4, PAL.brassLight);
+  // Diamond nets: full panel on the right slope, lighter on the left.
+  paintDiamondNet(ctx, 52, 14, 34, 42, 0.85);
+  paintDiamondNet(ctx, 16, 22, 26, 34, 0.45);
+  // Hanging hero coil and buoys from the top crossbar.
+  L(ctx, 62, 34, 62, 36, PAL.ropeDim, 1.6);
+  paintHeroCoil(ctx, 62, 46, 10);
+  paintBuoyProp(ctx, 32, 40);
+  paintBuoyProp(ctx, 80, 38);
+  // A second coil hanging lower left.
+  L(ctx, 28, 56, 28, 60, PAL.ropeDim, 1.6);
+  paintHeroCoil(ctx, 28, 68, 8);
+  // Oar leaning on the left leg.
+  stepLine(ctx, 14, 88, 24, 54, PAL.boardLight, 3);
+  P(ctx, [[10, 96], [20, 96], [18, 86], [12, 86]], PAL.board);
+  R(ctx, 12, 90, 6, 1.4, PAL.ink);
+  // Counter crate with a coil stack and rope ends.
+  R(ctx, 36, 78, 52, 18, PAL.board);
+  inkBox(ctx, 36, 78, 52, 18);
+  R(ctx, 36, 78, 52, 3, PAL.boardLight);
+  L(ctx, 36, 87, 88, 87, PAL.boardDark, 1.4);
+  paintHeroCoil(ctx, 74, 72, 8);
+  paintHeroCoil(ctx, 84, 75, 6);
+  stepLine(ctx, 44, 78, 52, 84, PAL.rope, 2);
+  stepLine(ctx, 52, 84, 60, 79, PAL.ropeDim, 2);
 }
 
 // The CLOSED shutter, 100x66: slats and a frame, blitted over a
@@ -228,10 +443,12 @@ export function paintShadow(ctx) {
   E(ctx, 8, 2.6, 7.6, 2.2, 'rgba(18,13,9,0.32)');
 }
 
-// A brass coin with its dollar struck in, 12x12.
+// A brass coin with its dollar struck in, 12x12: stepped discs with
+// an ink ring so it stays a coin at thumbnail size.
 export function paintCoin(ctx) {
-  D(ctx, 6, 6, 5.6, PAL.brassDark);
-  D(ctx, 6, 6, 4.4, PAL.brassLight);
+  stepDisc(ctx, 6, 6, 5.6, PAL.ink);
+  stepDisc(ctx, 6, 6, 4.8, PAL.brassDark);
+  stepDisc(ctx, 6, 6, 3.8, PAL.brassLight);
   R(ctx, 5.2, 3.2, 1.6, 5.6, PAL.brassDark);
   R(ctx, 3.8, 4, 4.4, 1.4, PAL.brassDark);
   R(ctx, 3.8, 6.6, 4.4, 1.4, PAL.brassDark);
@@ -244,7 +461,8 @@ export function paintCoinSpark(ctx) {
   L(ctx, 6, 0.6, 6, 11.4, 'rgba(255,246,216,0.9)', 1.1);
 }
 
-// Steam wisps, three rising frames, 14x18.
+// Steam wisps, three rising frames, 14x18: solid stepped puffs with
+// a shaded foot, not alpha fog - steam you can see on the sheet.
 export function paintSteam(ctx, frame) {
   const puffs = [
     [[7, 14, 3.4], [5, 9, 2.6], [8, 5, 2]],
@@ -252,14 +470,14 @@ export function paintSteam(ctx, frame) {
     [[8, 14, 3.2], [6, 9.4, 2.4], [9, 5, 1.7]],
   ][frame];
   puffs.forEach(([x, y, r], i) => {
-    E(ctx, x, y, r, r * 1.3, `rgba(255,250,238,${0.75 - i * 0.18})`);
+    stepDisc(ctx, x, y, r, i === 0 ? '#e8e2d4' : '#fffaf0');
+    stepDisc(ctx, x - 0.6, y - 0.6, Math.max(1, r - 1.2), '#ffffff');
   });
 }
 
-// People. One painter per crowd segment and clerk, three frames each
-// (walk A, walk B, serve/stand). Segment reads by silhouette: locals
-// short and capped, strollers tall and bare-headed with a satchel,
-// tourists wide-brimmed with a camera. Sprite box 16x36, feet at 36.
+// People: one painter per segment/clerk, three frames each (16x36,
+// feet at 36). Segment reads by silhouette - capped locals, satchel
+// strollers, wide-brim tourists - with ink outlines (r6).
 function personBase(ctx, frame, coat, coatHi, legSpread) {
   const legA = frame === 0 ? legSpread : 0;
   const legB = frame === 1 ? legSpread : 0;
@@ -268,44 +486,55 @@ function personBase(ctx, frame, coat, coatHi, legSpread) {
   R(ctx, 2.6, 34.6 + legA * 0.4, 4.6, 1.6, PAL.ink);
   R(ctx, 8.8, 34.6 + legB * 0.4, 4.6, 1.6, PAL.ink);
   R(ctx, 2.4, 12, 11.2, 16, coat);
-  R(ctx, 2.4, 12, 3, 16, coatHi);
+  inkBox(ctx, 2.4, 12, 11.2, 16);
+  R(ctx, 3.4, 13, 2.4, 14, coatHi);
   R(ctx, 2.4, 23, 11.2, 2.2, PAL.inkSoft);
   if (frame === 2) {
     R(ctx, 12.4, 15, 3.6, 2.6, PAL.skin);
+    R(ctx, 12.4, 15, 3.6, 1, PAL.ink);
   } else {
     R(ctx, 12.4, 17, 3, 2.4, PAL.skin);
   }
-  D(ctx, 8, 8, 4.4, PAL.skin);
+  stepDisc(ctx, 8, 8, 4.8, PAL.ink);
+  stepDisc(ctx, 8, 8, 4, PAL.skin);
 }
 
 export function paintLocal(ctx, frame) {
-  personBase(ctx, frame, '#3f6d78', 'rgba(255,246,216,0.25)', 2.6);
-  // Flat cap and a scarf: the wharf regular.
-  R(ctx, 3.6, 2.6, 8.8, 3.2, PAL.brassDark);
-  R(ctx, 10.4, 4.6, 4.6, 1.6, PAL.brassDark);
-  R(ctx, 4.6, 11.4, 6.8, 2, PAL.noodleRed);
+  personBase(ctx, frame, '#3f8ea0', 'rgba(255,246,216,0.3)', 2.6);
+  // Flat cap with a long brim and a red scarf: the wharf regular.
+  R(ctx, 3, 2.2, 10, 3.4, PAL.brassDark);
+  inkBox(ctx, 3, 2.2, 10, 3.4);
+  R(ctx, 10.6, 4.4, 5, 1.8, PAL.brassDark);
+  R(ctx, 4.4, 11.2, 7.2, 2.4, PAL.noodleRed);
+  R(ctx, 4.4, 11.2, 7.2, 1, PAL.ink);
 }
 
 export function paintStroller(ctx, frame) {
-  personBase(ctx, frame, '#a87347', 'rgba(255,246,216,0.25)', 3);
-  // Bare hair and a satchel on the hip.
+  personBase(ctx, frame, '#c07f3e', 'rgba(255,246,216,0.3)', 3);
+  // Bare hair and a big satchel on the hip.
   ctx.fillStyle = PAL.inkSoft;
   ctx.beginPath();
   ctx.arc(8, 7.4, 4.4, Math.PI, Math.PI * 2);
   ctx.fill();
-  R(ctx, 0.6, 20, 4.4, 5.4, PAL.boardDark);
-  R(ctx, 0.6, 20, 4.4, 1.6, PAL.boardLight);
-  L(ctx, 3, 20, 8, 13, PAL.boardDark, 1.2);
+  R(ctx, 0.4, 19, 5, 6.4, PAL.boardDark);
+  inkBox(ctx, 0.4, 19, 5, 6.4);
+  R(ctx, 0.4, 19, 5, 1.8, PAL.boardLight);
+  R(ctx, 2, 22, 1.8, 1.8, PAL.brassLight);
+  L(ctx, 3, 19, 8, 12.6, PAL.boardDark, 1.4);
 }
 
 export function paintTourist(ctx, frame) {
-  personBase(ctx, frame, '#6e4a6e', 'rgba(255,246,216,0.25)', 2.4);
-  // Wide brim and a camera on a strap.
-  R(ctx, 1.4, 4.6, 13.2, 2, PAL.boardDark);
-  R(ctx, 4.6, 1.2, 6.8, 3.6, PAL.boardDark);
-  R(ctx, 5.4, 16, 5.4, 4, PAL.inkSoft);
-  D(ctx, 8, 18, 1.4, PAL.waterPale);
-  L(ctx, 5.4, 16, 8, 11.6, PAL.inkSoft, 1);
+  personBase(ctx, frame, '#8a5aa0', 'rgba(255,246,216,0.3)', 2.4);
+  // Extra-wide brim and a camera on a strap.
+  R(ctx, 0.6, 4.4, 14.8, 2.2, PAL.boardDark);
+  R(ctx, 0.6, 4.4, 14.8, 1, PAL.ink);
+  R(ctx, 4.4, 0.8, 7.2, 3.8, PAL.boardDark);
+  inkBox(ctx, 4.4, 0.8, 7.2, 3.8);
+  R(ctx, 5, 15.6, 6.2, 4.6, PAL.inkSoft);
+  inkBox(ctx, 5, 15.6, 6.2, 4.6);
+  stepDisc(ctx, 8.1, 17.9, 1.6, PAL.waterPale);
+  R(ctx, 5.8, 14.6, 1.6, 1.2, PAL.noodleRed);
+  L(ctx, 5.4, 15.6, 8, 11.6, PAL.inkSoft, 1);
 }
 
 // Clerks, 16x32, feet at 32. The first clerk wears paper and red;
@@ -314,16 +543,20 @@ function clerkBase(ctx, frame, shirt, band) {
   R(ctx, 3.4, 24, 3.4, 8, PAL.inkSoft);
   R(ctx, 9.2, 24, 3.4, 8, PAL.inkSoft);
   R(ctx, 2.4, 10, 11.2, 15, shirt);
-  R(ctx, 2.4, 10, 11.2, 3, band);
-  R(ctx, 2.4, 10, 3, 15, 'rgba(255,246,216,0.3)');
+  inkBox(ctx, 2.4, 10, 11.2, 15);
+  R(ctx, 2.4, 10, 11.2, 3.4, band);
+  R(ctx, 3.4, 11, 2.2, 13, 'rgba(255,246,216,0.35)');
   if (frame === 1) {
     R(ctx, 12.6, 13, 3.6, 2.6, PAL.skin);
+    R(ctx, 12.6, 13, 3.6, 1, PAL.ink);
   } else {
     R(ctx, 12.6, 15.4, 3, 2.4, PAL.skin);
   }
-  D(ctx, 8, 6.6, 4.4, PAL.skin);
-  R(ctx, 3.4, 1.4, 9.2, 3, PAL.brassLight);
-  R(ctx, 3.4, 4, 9.2, 1.2, PAL.brassDark);
+  stepDisc(ctx, 8, 6.6, 4.8, PAL.ink);
+  stepDisc(ctx, 8, 6.6, 4, PAL.skin);
+  R(ctx, 3, 1, 10, 3.2, PAL.brassLight);
+  inkBox(ctx, 3, 1, 10, 3.2);
+  R(ctx, 3, 3.8, 10, 1.2, PAL.brassDark);
 }
 
 export function paintClerk(ctx, frame) {
@@ -334,10 +567,11 @@ export function paintClerk2(ctx, frame) {
   clerkBase(ctx, frame, PAL.waterLight, PAL.tealDark);
 }
 
-// Pier furniture: crates, barrels, baskets, the handcart, posts and
-// pilings. Static clutter, blitted wherever the wharf needs weight.
+// Pier furniture: crates, barrels, baskets, cart, posts, pilings -
+// ink-outlined so the clutter reads as cargo, not noise (r6).
 export function paintCrate(ctx) {
   R(ctx, 0, 0, 14, 13, PAL.boardLight);
+  inkBox(ctx, 0, 0, 14, 13);
   R(ctx, 0, 0, 14, 2, PAL.boardDark);
   R(ctx, 0, 11, 14, 2, PAL.boardDark);
   L(ctx, 0, 0, 14, 13, PAL.boardDark, 1.2);
@@ -346,6 +580,7 @@ export function paintCrate(ctx) {
 
 export function paintCrateSm(ctx) {
   R(ctx, 0, 0, 11, 10, PAL.board);
+  inkBox(ctx, 0, 0, 11, 10);
   R(ctx, 0, 0, 11, 1.8, PAL.boardDark);
   R(ctx, 0, 8.2, 11, 1.8, PAL.boardDark);
   L(ctx, 0, 0, 11, 10, PAL.boardDark, 1.1);
@@ -353,39 +588,58 @@ export function paintCrateSm(ctx) {
 }
 
 export function paintBarrel(ctx) {
-  D(ctx, 6, 6.6, 5.8, PAL.boardDark);
+  stepDisc(ctx, 6, 6.6, 5.8, PAL.ink);
+  stepDisc(ctx, 6, 6.6, 5, PAL.boardDark);
   R(ctx, 0.4, 3.6, 11.2, 1.8, PAL.brassDark);
   R(ctx, 0.4, 8.6, 11.2, 1.8, PAL.brassDark);
-  D(ctx, 4.2, 4.8, 1.7, 'rgba(255,246,216,0.35)');
+  R(ctx, 3, 1.4, 1.6, 10, PAL.board);
+  stepDisc(ctx, 4.2, 4.8, 1.7, 'rgba(255,246,216,0.35)');
 }
 
 export function paintBasket(ctx, good) {
   P(ctx, [[1, 3], [14, 3], [11.4, 11], [3.6, 11]], PAL.boardDark);
   R(ctx, 0, 1.4, 15, 2.2, PAL.boardLight);
+  R(ctx, 0, 1.4, 15, 1, PAL.ink);
   if (good === 'lamp') {
-    D(ctx, 4.6, 0.6, 2.3, PAL.lampGlow);
-    D(ctx, 9.8, 0.6, 2.3, PAL.brassLight);
+    paintHeroLantern(ctx, 1, -8, PAL.lampGlow);
   } else if (good === 'noodle') {
-    D(ctx, 7.4, 0.8, 3.2, PAL.paper);
-    R(ctx, 4, -0.4, 1.3, 3, PAL.paper);
-    R(ctx, 10.4, -0.4, 1.3, 3, PAL.paper);
+    stepEllipse(ctx, 7.4, 1.6, 4.6, 1.8, PAL.paper);
+    R(ctx, 4.4, 0.8, 2.4, 1.2, '#e8b23e');
+    R(ctx, 8.4, 1, 2.4, 1.2, '#e8b23e');
+    P(ctx, [[3, 2.4], [12, 2.4], [10.4, 5], [4.6, 5]], PAL.noodleRed);
   } else {
-    ctx.strokeStyle = PAL.rope;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(7.4, 0.8, 3.2, 0, Math.PI * 2);
-    ctx.stroke();
+    paintHeroCoil(ctx, 7.4, 1, 4.4);
   }
 }
 
 export function paintCart(ctx) {
   R(ctx, 4, 4, 18, 11, PAL.board);
+  inkBox(ctx, 4, 4, 18, 11);
   R(ctx, 4, 4, 18, 2.4, PAL.boardLight);
   R(ctx, 2, 15, 24, 3, PAL.boardDark);
-  D(ctx, 7, 20, 3.2, PAL.inkSoft);
-  D(ctx, 21, 20, 3.2, PAL.inkSoft);
+  stepDisc(ctx, 7, 20, 3.4, PAL.ink);
+  stepDisc(ctx, 7, 20, 2.2, PAL.boardLight);
+  stepDisc(ctx, 21, 20, 3.4, PAL.ink);
+  stepDisc(ctx, 21, 20, 2.2, PAL.boardLight);
   L(ctx, 2, 16, -4, 21, PAL.boardDark, 2);
   R(ctx, 8, 0, 9, 5, PAL.boardLight);
+  inkBox(ctx, 8, 0, 9, 5);
+  paintHeroCoil(ctx, 19, 2, 3.4);
+}
+
+// A big deck coil, 22x22: cargo-scale version of the hero coil.
+export function paintCoilLg(ctx) {
+  paintHeroCoil(ctx, 11, 11, 10);
+  stepLine(ctx, 18, 16, 21, 20, PAL.rope, 2);
+}
+
+// A pile of rope ends on the boards, 18x10.
+export function paintRopePile(ctx) {
+  stepEllipse(ctx, 9, 6, 8.4, 3.4, PAL.ink);
+  stepEllipse(ctx, 9, 5.4, 7.6, 3, PAL.ropeDim);
+  stepEllipse(ctx, 9, 4.6, 5.6, 2.4, PAL.rope);
+  stepLine(ctx, 2, 8, 7, 5, PAL.rope, 1.6);
+  stepLine(ctx, 16, 8, 11, 5, PAL.ropeDim, 1.6);
 }
 
 // A pier post with a lamp on top, 10x104: carries the bunting and
@@ -393,14 +647,17 @@ export function paintCart(ctx) {
 export function paintPost(ctx) {
   R(ctx, 3, 8, 4.4, 96, PAL.boardDark);
   R(ctx, 3, 8, 1.6, 96, PAL.boardLight);
+  R(ctx, 3, 8, 1, 96, PAL.ink);
   R(ctx, 1, 100, 8.4, 4, PAL.inkSoft);
-  D(ctx, 5.2, 5, 3.2, PAL.brassDark);
+  stepDisc(ctx, 5.2, 5, 3.4, PAL.ink);
   R(ctx, 3.4, 3.4, 3.6, 3.6, PAL.lampGlow);
+  R(ctx, 4.4, 4.2, 1.6, 2, PAL.lampCore);
 }
 
 export function paintPiling(ctx) {
   R(ctx, 1.4, 0, 7, 76, PAL.inkSoft);
   R(ctx, 1.4, 0, 2.2, 76, PAL.boardDark);
+  R(ctx, 1.4, 0, 1, 76, PAL.ink);
   R(ctx, 0.4, 4, 9, 3, 'rgba(127,200,214,0.35)');
   R(ctx, 0.4, 40, 9, 2, 'rgba(127,200,214,0.2)');
 }
@@ -409,6 +666,7 @@ export function paintPiling(ctx) {
 export function paintFlag(ctx, color) {
   P(ctx, [[0.4, 0], [7.6, 0], [4, 7.4]], color);
   R(ctx, 0.4, 0, 7.2, 1.2, 'rgba(255,246,216,0.3)');
+  stepLine(ctx, 0.4, 0, 4, 7.4, PAL.ink, 1);
 }
 
 export function paintLantern(ctx, body) {
@@ -424,13 +682,18 @@ export function paintLantern(ctx, body) {
 export function paintSailLg(ctx) {
   L(ctx, 40, 2, 40, 30, PAL.boardDark, 3);
   P(ctx, [[43, 4], [43, 27], [62, 27]], PAL.rope);
+  stepLine(ctx, 43, 4, 62, 27, PAL.inkSoft, 1.2);
   P(ctx, [[37, 8], [37, 27], [24, 27]], '#d9c9a3');
   P(ctx, [[4, 28], [84, 28], [72, 42], [16, 42]], PAL.boardDark);
   R(ctx, 4, 28, 80, 3, PAL.boardLight);
+  R(ctx, 4, 28, 80, 1.2, PAL.ink);
   R(ctx, 20, 20, 13, 8, PAL.board);
+  inkBox(ctx, 20, 20, 13, 8);
   R(ctx, 34, 18, 10, 10, PAL.boardLight);
-  D(ctx, 66, 24, 4.4, PAL.noodleRed);
-  D(ctx, 66, 24, 2.4, PAL.paper);
+  inkBox(ctx, 34, 18, 10, 10);
+  stepDisc(ctx, 66, 24, 4.6, PAL.ink);
+  stepDisc(ctx, 66, 24, 3.8, PAL.noodleRed);
+  stepDisc(ctx, 66, 24, 2, PAL.paper);
   hangingLamp(ctx, 40, 10, PAL.lampGlow);
 }
 
@@ -440,27 +703,53 @@ export function paintSailSm(ctx) {
   P(ctx, [[25.6, 7], [25.6, 20], [16, 20]], PAL.rope);
   P(ctx, [[2, 21], [60, 21], [50, 32], [12, 32]], PAL.boardDark);
   R(ctx, 2, 21, 58, 2.4, PAL.boardLight);
-  D(ctx, 48, 17.4, 3.2, PAL.noodleRed);
-  D(ctx, 48, 17.4, 1.7, PAL.paper);
+  R(ctx, 2, 21, 58, 1.2, PAL.ink);
+  stepDisc(ctx, 48, 17.4, 3.4, PAL.ink);
+  stepDisc(ctx, 48, 17.4, 2.6, PAL.noodleRed);
+  stepDisc(ctx, 48, 17.4, 1.4, PAL.paper);
 }
 
 export function paintNearBoat(ctx) {
   P(ctx, [[0, 16], [124, 16], [104, 38], [18, 38]], '#2c1e14');
   R(ctx, 0, 16, 124, 3.4, PAL.boardDark);
+  R(ctx, 0, 16, 124, 1.2, PAL.ink);
   R(ctx, 30, 6, 22, 10, PAL.boardDark);
+  inkBox(ctx, 30, 6, 22, 10);
   R(ctx, 30, 6, 22, 2, PAL.board);
+  R(ctx, 58, 8, 12, 8, PAL.boardLight);
+  inkBox(ctx, 58, 8, 12, 8);
+  paintHeroCoil(ctx, 76, 12, 5);
   L(ctx, 86, 0, 86, 18, PAL.inkSoft, 3);
-  hangingLamp(ctx, 86, 6, PAL.lampGlow);
-  D(ctx, 60, 11, 4.6, PAL.boardDark);
-  R(ctx, 55, 8.6, 10, 1.8, PAL.brassDark);
+  paintHeroLantern(ctx, 80, 2, PAL.lampGlow);
+  stepDisc(ctx, 44, 11, 4.6, PAL.boardDark);
+  R(ctx, 39, 8.6, 10, 1.8, PAL.brassDark);
+}
+
+// A moored cargo skiff for the foreground water, 58x26: crates, a
+// coil and a stern lantern - large edge dressing for the water band.
+export function paintSkiff(ctx) {
+  P(ctx, [[2, 12], [56, 12], [48, 24], [10, 24]], PAL.boardDark);
+  R(ctx, 2, 12, 54, 3, PAL.boardLight);
+  R(ctx, 2, 12, 54, 1.2, PAL.ink);
+  R(ctx, 12, 4, 13, 9, PAL.boardLight);
+  inkBox(ctx, 12, 4, 13, 9);
+  R(ctx, 12, 4, 13, 2, PAL.boardDark);
+  R(ctx, 27, 6, 10, 7, PAL.board);
+  inkBox(ctx, 27, 6, 10, 7);
+  paintHeroCoil(ctx, 43, 9, 4.6);
+  R(ctx, 50, 2, 2, 10, PAL.inkSoft);
+  paintHeroLantern(ctx, 45, 0, PAL.brassLight);
+  stepLine(ctx, 6, 12, 2, 20, PAL.ropeDim, 1.6);
 }
 
 export function paintBuoy(ctx) {
-  D(ctx, 7, 12, 6, PAL.boardDark);
+  stepDisc(ctx, 7, 12, 6, PAL.ink);
+  stepDisc(ctx, 7, 12, 5, PAL.boardDark);
   R(ctx, 1, 9.4, 12, 2, PAL.brassDark);
   R(ctx, 1, 14.4, 12, 2, PAL.brassDark);
   R(ctx, 6.2, 3, 1.6, 5, PAL.inkSoft);
-  D(ctx, 7, 2.6, 2.6, PAL.noodleRed);
+  stepDisc(ctx, 7, 2.6, 2.8, PAL.ink);
+  stepDisc(ctx, 7, 2.6, 2, PAL.noodleRed);
 }
 
 export function paintFarSail(ctx) {
@@ -503,8 +792,8 @@ export function paintMoon(ctx) {
 
 export function paintGull(ctx, frame) {
   const flap = frame === 0 ? 2 : -1.4;
-  ctx.strokeStyle = 'rgba(36,26,18,0.8)';
-  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = 'rgba(36,26,18,0.85)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0.6, 3 + flap);
   ctx.quadraticCurveTo(4, 0.6, 6, 3);
@@ -550,8 +839,8 @@ export function paintDeck(ctx) {
   for (let x = 24; x < 384; x += 48) ctx.fillRect(x, 4, 9, 1.4);
 }
 
-// 9-slice panel sources, 24x24 with 8px corners: dark line outside,
-// banded fill, lit top edge, corner studs. Four styles, one family.
+// 9-slice panel sources, 24x24, 8px corners: 2px dark frame,
+// banded fill, lit top edge, brass studs. Four styles, one family.
 export function paintPanel(ctx, style) {
   const fills = {
     ink: ['#33241a', '#241a12', '#1d140d'],
@@ -560,128 +849,82 @@ export function paintPanel(ctx, style) {
     paper: ['#f7efda', PAL.paper, '#dcc9a0'],
   }[style];
   R(ctx, 0, 0, 24, 24, PAL.ink);
-  R(ctx, 1, 1, 22, 22, fills[1]);
-  R(ctx, 1, 1, 22, 7, fills[0]);
-  R(ctx, 1, 17, 22, 6, fills[2]);
-  R(ctx, 1, 1, 22, 1, 'rgba(255,246,216,0.35)');
-  R(ctx, 1, 22, 22, 1, 'rgba(18,13,9,0.3)');
-  R(ctx, 3, 3, 2, 2, PAL.ink);
-  R(ctx, 19, 3, 2, 2, PAL.ink);
-  R(ctx, 3, 19, 2, 2, PAL.ink);
-  R(ctx, 19, 19, 2, 2, PAL.ink);
+  R(ctx, 2, 2, 20, 20, fills[1]);
+  R(ctx, 2, 2, 20, 6, fills[0]);
+  R(ctx, 2, 16, 20, 6, fills[2]);
+  R(ctx, 2, 2, 20, 1.4, 'rgba(255,246,216,0.4)');
+  R(ctx, 2, 20.6, 20, 1.4, 'rgba(18,13,9,0.35)');
+  for (const [sx, sy] of [[3, 3], [18, 3], [3, 18], [18, 18]]) {
+    R(ctx, sx, sy, 3, 3, PAL.ink);
+    R(ctx, sx + 1, sy + 1, 1.4, 1.4, PAL.brassLight);
+  }
 }
 
 // The want bubble a customer carries: paper, ink outline, tail down.
 export function paintBubble(ctx) {
   R(ctx, 0, 0, 20, 14, PAL.ink);
-  R(ctx, 1, 1, 18, 12, PAL.paper);
+  R(ctx, 2, 2, 16, 10, PAL.paper);
   P(ctx, [[7, 13], [13, 13], [10, 17]], PAL.paper);
   P(ctx, [[6, 13], [14, 13], [10, 17.6]], PAL.ink);
   P(ctx, [[7.4, 13], [12.6, 13], [10, 16.6]], PAL.paper);
 }
 
-// The 8x8 icon set: solid-fill pixel marks, one weight, no emoji.
-// Icon names match the systems they label (weather, goods, clerks).
+// The 8x8 icon set as explicit pixel maps: eight rows of eight
+// palette letters, baked pixel for pixel - no arcs, a 1px ink
+// silhouette on every mark. Good icons copy the hero props, so
+// sign, want bubble and HUD tell the same story; at scale 2 they
+// become the 16px sign icons.
+const ICON_INK = {
+  K: PAL.ink,
+  W: PAL.paper,
+  C: PAL.lampCore,
+  G: PAL.brassLight,
+  g: PAL.brassDark,
+  R: PAL.noodleRed,
+  r: PAL.noodleDark,
+  T: PAL.rope,
+  t: PAL.ropeDim,
+  B: PAL.boardLight,
+  b: PAL.boardDark,
+  F: PAL.fog,
+  P: PAL.waterPale,
+  U: PAL.up,
+  D: PAL.down,
+  S: PAL.skin,
+};
+
+const ICON_MAPS = {
+  coin: '..KKKK../.KGGGGK./KGgGGgGK/KGgGgGGK/KGgGGgGK/KGGgGGGK/.KGGGGK./..KKKK..',
+  cal: '.K....K./KRRRRRRK/KRRRRRRK/KWWWWWWK/KWKWWKWK/KWWWWWWK/KWKWWKWK/KKKKKKKK',
+  fog: '......../.KFFFFK./KFFFFFFK/.KFFFFK./KFFFFFFK/.KFFFFK./......../........',
+  rain: '..KKKK../.KFFFFK./KFFFFFFK/.KKKKKK./.P..P.P./.P..P.P./..P..P../........',
+  sun: '.G.GG.G./G.KGGK.G/.KGGGGK./GKGGGGKG/GKGGGGKG/.KGGGGK./G.KGGK.G/.G.GG.G.',
+  gale: '......../KWWWWW../..KWWWW./KWWWW.../..KWWWW./KWWWWW../......../........',
+  lamp: '...KK.../..KggK../.KGGGGK./KGGCCGGK/KGGCCGGK/.KGGGGK./..KggK../...KK...',
+  noodle: '.W.W..K./.W.W.K../..K.K.../KRRRRRRK/KWgWWgWK/.KRRRRK./..KRRK../...KK...',
+  coil: '..KKKK../.KTTTTK./KTKttKTK/KTtKKtTK/KTtKKtTK/KTKttKTK/.KTTTTK./..KKKK..',
+  clerk: '.KKKKKK./KggggggK/.KSSSSK./.KSSSSK./KWWWWWWK/KRRRRRRK/KWWWWWWK/.KKKKKK.',
+  crate: 'KKKKKKKK/KBBBBBBK/KBbBBbBK/KBBbbBBK/KBBbbBBK/KBbBBbBK/KBBBBBBK/KKKKKKKK',
+  'arrow-up': '...KK.../..KUUK../.KUUUUK./KUUUUUUK/.KUUUUK./..KUUK../..KUUK../..KKKK..',
+  'arrow-down': '..KKKK../..KDDK../..KDDK../.KDDDDK./KDDDDDDK/.KDDDDK./..KDDK../...KK...',
+  'arrow-flat': '......../......../.KKKKKK./KttttttK/KttttttK/.KKKKKK./......../........',
+  pause: '..KK.KK./..KW.KW./..KW.KW./..KW.KW./..KW.KW./..KW.KW./..KK.KK./........',
+  play: '..K...../..KWK.../..KWWK../..KWWWK./..KWWK../..KWK.../..K...../........',
+  snd: '...K..../..KWK..W/.KWWK.W./KWWWWK../KWWWWK../.KWWK.W./..KWK..W/...K....',
+  mute: '...K..../..KWKD.D/.KWWK.D./KWWWWKD./KWWWWK.D/.KWWK.D./..KWKD.D/...K....',
+  check: '......KK/.....KUK/....KUK./K..KUK../KUKUK.../.KUK..../..K...../........',
+  cross: 'KK....KK/KDK..KDK/.KDKKDK./..KDDK../..KDDK../.KDKKDK./KDK..KDK/KK....KK',
+  star: '...KK.../...KGK../KKKGGKKK/.KGGGGK./..KGGK../.KGGGGK./KGK..KGK/KK....KK',
+};
+
 export function paintIcon(ctx, name) {
-  if (name === 'coin') {
-    D(ctx, 4, 4, 3.4, PAL.brassDark);
-    D(ctx, 4, 4, 2.5, PAL.brassLight);
-    R(ctx, 3.5, 2.2, 1, 3.6, PAL.brassDark);
-  } else if (name === 'cal') {
-    R(ctx, 0.6, 1.4, 6.8, 6, PAL.paper);
-    R(ctx, 0.6, 1.4, 6.8, 1.8, PAL.noodleRed);
-    R(ctx, 1.8, 0.4, 1.2, 2, PAL.inkSoft);
-    R(ctx, 5, 0.4, 1.2, 2, PAL.inkSoft);
-    R(ctx, 2, 4.2, 1.4, 1.4, PAL.inkSoft);
-    R(ctx, 4.6, 4.2, 1.4, 1.4, PAL.inkSoft);
-  } else if (name === 'fog') {
-    R(ctx, 0.4, 1.6, 7.2, 1.5, PAL.fog);
-    R(ctx, 1.6, 3.8, 6, 1.5, PAL.fog);
-    R(ctx, 0.4, 6, 7.2, 1.5, PAL.fog);
-  } else if (name === 'rain') {
-    R(ctx, 1, 0.6, 1.4, 3.4, PAL.waterPale);
-    R(ctx, 3.4, 2.2, 1.4, 3.4, PAL.waterPale);
-    R(ctx, 5.8, 0.6, 1.4, 3.4, PAL.waterPale);
-    R(ctx, 2.2, 5.6, 1.4, 2, PAL.waterPale);
-    R(ctx, 4.6, 5.6, 1.4, 2, PAL.waterPale);
-  } else if (name === 'sun') {
-    D(ctx, 4, 4, 2.2, PAL.brassLight);
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2;
-      L(ctx, 4 + Math.cos(a) * 3, 4 + Math.sin(a) * 3, 4 + Math.cos(a) * 4, 4 + Math.sin(a) * 4, PAL.brassLight, 1.1);
+  const map = ICON_MAPS[name];
+  if (!map) return;
+  const rows = map.split('/');
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 0; x < 8; x += 1) {
+      const ink = ICON_INK[rows[y][x]];
+      if (ink) R(ctx, x, y, 1, 1, ink);
     }
-  } else if (name === 'gale') {
-    ctx.strokeStyle = '#e8e2d4';
-    ctx.lineWidth = 1.3;
-    for (let i = 0; i < 3; i += 1) {
-      ctx.beginPath();
-      ctx.moveTo(0.6, 1.8 + i * 2.4);
-      ctx.quadraticCurveTo(4.4, 0.6 + i * 2.4, 7.4, 1.8 + i * 2.4);
-      ctx.stroke();
-    }
-  } else if (name === 'lamp') {
-    R(ctx, 2.6, 0.2, 2.8, 1.6, PAL.brassDark);
-    D(ctx, 4, 4.6, 2.7, PAL.lampGlow);
-    R(ctx, 3.4, 3.4, 1.2, 2.4, PAL.lampCore);
-    R(ctx, 2.4, 7, 3.2, 1, PAL.inkSoft);
-  } else if (name === 'noodle') {
-    R(ctx, 2, 0.4, 1, 2, PAL.paper);
-    R(ctx, 4.6, 0.4, 1, 2, PAL.paper);
-    R(ctx, 0.4, 3.2, 7.2, 1.8, PAL.noodleRed);
-    R(ctx, 1.4, 5, 5.2, 1.4, PAL.noodleRed);
-    R(ctx, 2.4, 6.4, 3.2, 1.2, PAL.noodleDark);
-  } else if (name === 'coil') {
-    ctx.strokeStyle = PAL.rope;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(4, 4, 2.7, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = PAL.ropeDim;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(4, 4, 1.3, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (name === 'clerk') {
-    D(ctx, 4, 2.6, 1.9, PAL.skin);
-    R(ctx, 1.8, 0.6, 4.4, 1.4, PAL.brassLight);
-    R(ctx, 1.6, 4.8, 4.8, 2.8, PAL.paper);
-    R(ctx, 1.6, 4.8, 4.8, 1, PAL.noodleRed);
-  } else if (name === 'crate') {
-    R(ctx, 0.6, 1.2, 6.8, 5.8, PAL.boardLight);
-    R(ctx, 0.6, 1.2, 6.8, 1.2, PAL.boardDark);
-    L(ctx, 0.6, 1.2, 7.4, 7, PAL.boardDark, 1);
-    L(ctx, 7.4, 1.2, 0.6, 7, PAL.boardDark, 1);
-  } else if (name === 'arrow-up') {
-    P(ctx, [[4, 0.6], [7.4, 5.4], [0.6, 5.4]], PAL.up);
-    R(ctx, 3, 5.4, 2, 2, PAL.up);
-  } else if (name === 'arrow-down') {
-    P(ctx, [[0.6, 2.6], [7.4, 2.6], [4, 7.4]], PAL.down);
-    R(ctx, 3, 0.6, 2, 2, PAL.down);
-  } else if (name === 'arrow-flat') {
-    R(ctx, 0.6, 3.2, 6.8, 1.8, PAL.ropeDim);
-  } else if (name === 'pause') {
-    R(ctx, 1.6, 1, 1.8, 6, PAL.ink);
-    R(ctx, 4.6, 1, 1.8, 6, PAL.ink);
-  } else if (name === 'play') {
-    P(ctx, [[2, 0.8], [6.8, 4], [2, 7.2]], PAL.ink);
-  } else if (name === 'snd') {
-    P(ctx, [[0.8, 3], [3, 3], [5.4, 1], [5.4, 7], [3, 5], [0.8, 5]], PAL.ink);
-    ctx.strokeStyle = PAL.ink;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(5.6, 4, 1.8, -0.9, 0.9);
-    ctx.stroke();
-  } else if (name === 'mute') {
-    P(ctx, [[0.8, 3], [3, 3], [5.4, 1], [5.4, 7], [3, 5], [0.8, 5]], PAL.ink);
-    L(ctx, 6, 2.6, 7.6, 5.4, PAL.down, 1.2);
-    L(ctx, 7.6, 2.6, 6, 5.4, PAL.down, 1.2);
-  } else if (name === 'check') {
-    L(ctx, 1, 4.4, 3.2, 6.6, PAL.up, 1.8);
-    L(ctx, 3.2, 6.6, 7.2, 1.4, PAL.up, 1.8);
-  } else if (name === 'cross') {
-    L(ctx, 1.6, 1.6, 6.4, 6.4, PAL.down, 1.8);
-    L(ctx, 6.4, 1.6, 1.6, 6.4, PAL.down, 1.8);
-  } else if (name === 'star') {
-    P(ctx, [[4, 0.4], [5, 3], [7.8, 3.2], [5.6, 5], [6.4, 7.6], [4, 6], [1.6, 7.6], [2.4, 5], [0.2, 3.2], [3, 3]], PAL.brassLight);
   }
 }

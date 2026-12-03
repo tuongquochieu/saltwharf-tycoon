@@ -137,16 +137,20 @@ export function drawWeatherEffects(ctx, state) {
   const weather = weatherOnDay(state, state.day);
   const t = state.tick;
   if (weather === 'FOG') {
+    // Fog banks ride high and low; the hero band (y100-140, where
+    // the stalls' signature props sit) stays nearly clear so fog
+    // reads as atmosphere, not as a wash over the subject.
     const off = (t >> 2) % 60;
     ctx.fillStyle = 'rgba(226,232,228,0.3)';
     ctx.fillRect(-60 + off, 54, 220, 15);
-    ctx.fillRect(180 - off, 88, 260, 17);
-    ctx.fillStyle = 'rgba(226,232,228,0.22)';
-    ctx.fillRect(-40 + off, 118, 300, 19);
-    ctx.fillRect(120 - off, 138, 280, 12);
-    ctx.fillStyle = 'rgba(240,244,240,0.14)';
-    ctx.fillRect(-80 + (off >> 1), 70, 200, 10);
-    ctx.fillRect(220 - (off >> 1), 104, 220, 10);
+    ctx.fillRect(180 - off, 84, 260, 13);
+    ctx.fillStyle = 'rgba(226,232,228,0.1)';
+    ctx.fillRect(-40 + off, 116, 300, 15);
+    ctx.fillStyle = 'rgba(226,232,228,0.2)';
+    ctx.fillRect(120 - off, 140, 280, 12);
+    ctx.fillStyle = 'rgba(240,244,240,0.12)';
+    ctx.fillRect(-80 + (off >> 1), 70, 200, 9);
+    ctx.fillRect(220 - (off >> 1), 100, 220, 8);
   } else if (weather === 'RAIN') {
     ctx.fillStyle = 'rgba(207,227,238,0.75)';
     for (let i = 0; i < 52; i += 1) {

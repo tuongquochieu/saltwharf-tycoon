@@ -9,10 +9,10 @@
 // in ui/ - this file conducts them and paints nothing itself.
 
 import { blit, blitCentered, rect } from './assets/atlas.js';
-import { text, textCentered, textWidth } from './assets/font.js';
+import { text, textBold, textCentered, textWidth, textWidthTracked, textTracked } from './assets/font.js';
 import { panel9, plaque } from './ui/panel.js';
 import { drawPriceTag, drawStockBar, drawShelfPips } from './ui/hud.js';
-import { PAL, WATER_BANDS, SEGMENT_COATS } from './palette.js';
+import { PAL, WATER_BANDS, SEGMENT_COATS, GOOD_ACCENTS } from './palette.js';
 import { DECK_Y } from './pierSlots.js';
 import { stallType, STALL_ORDER } from './stallCatalog.js';
 import { demandArrow, weatherOnDay } from './weatherDemand.js';
@@ -54,6 +54,18 @@ function drawWaterAndDeck(ctx, state, mode) {
   blit(ctx, 'deck/strip', 0, 148);
   drawPosts(ctx);
   drawBunting(ctx, state);
+  // Stall-colour reflection ticks under each open berth: the water
+  // answers the lanterns without becoming a textured sea.
+  for (const berth of state.berths) {
+    if (!berth.stall || !isOpen(berth)) continue;
+    const accent = GOOD_ACCENTS[berth.stall.good];
+    ctx.globalAlpha = mode === 'night' ? 0.5 : 0.32;
+    for (let i = 0; i < 5; i += 1) {
+      const tx = berth.centerX - 26 + ((i * 23 + ((state.tick >> 3) * 2)) % 44);
+      rect(ctx, tx, 172 + i * 11, 9 - i, 2, accent);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 // The painted sign, hung between the centre posts above the stall
@@ -66,7 +78,7 @@ function drawPaintedSign(ctx, state, level) {
   const h = 26;
   lightPool(ctx, 192, 156, 90, level);
   plaque(ctx, x, y, w, h, 'wood');
-  textCentered(ctx, 'SALTWHARF', 192, y + 3, 2, PAL.brassLight);
+  textBold(ctx, 'SALTWHARF', 192 - textWidth('SALTWHARF', 2) / 2, y + 3, 2, PAL.brassLight);
   textCentered(ctx, 'LAMPS - NOODLES - COILS', 192, y + 18, 1, PAL.paper);
   for (const lx of [x + 8, x + w - 15]) {
     lampHalo(ctx, lx + 3, y + 12, 10, level);
@@ -74,18 +86,22 @@ function drawPaintedSign(ctx, state, level) {
   }
 }
 
+// The stall sign: wood plaque with the good's 16px hero icon, its
+// name in tracked bold, and the 16px demand arrow. The icon copies
+// the stall's signature prop, so sign and stall tell one story.
 function drawSign(ctx, berth, state) {
   const stall = berth.stall;
   const t = stallType(stall.typeId);
   const cx = berth.centerX;
-  const w = textWidth(t.sign, 2) + 32;
+  const track = t.sign.length > 6 ? 0 : 1;
+  const w = textWidthTracked(t.sign, 2, track) + 40;
   const x = Math.round(cx - w / 2);
-  const y = 62;
-  rect(ctx, cx - 2, y + 18, 4, 8, PAL.boardDark);
-  plaque(ctx, x, y, w, 18, 'wood');
-  blit(ctx, 'ui/icon-' + stall.good, x + 5, y + 5);
-  text(ctx, t.sign, x + 16, y + 3, 2, PAL.paper);
-  blit(ctx, 'ui/icon-arrow-' + demandArrow(weatherOnDay(state, state.day), stall.good), x + w - 12, y + 5);
+  const y = 60;
+  rect(ctx, cx - 2, y + 20, 4, 7, PAL.boardDark);
+  plaque(ctx, x, y, w, 21, 'wood');
+  blit(ctx, 'ui/icon-' + stall.good, x + 3, y + 3, { scale: 2 });
+  textTracked(ctx, t.sign, x + 21, y + 4, 2, PAL.paper, track);
+  blit(ctx, 'ui/icon-arrow-' + demandArrow(weatherOnDay(state, state.day), stall.good), x + w - 18, y + 3, { scale: 2 });
 }
 
 function drawClerks(ctx, berth, state, serving) {
@@ -115,10 +131,14 @@ function drawStall(ctx, berth, state, level) {
   if (stall.typeId === 'lamp') {
     blit(ctx, 'stall/lamp', cx - 46, 56);
     if (open) {
-      for (let i = 0; i < 5; i += 1) lampHalo(ctx, cx - 15 + i * 10.5, 114 + (i % 2) * 3, 10, level);
-      lampHalo(ctx, cx - 42, 75, 9, level);
-      lampHalo(ctx, cx - 34, 79, 9, level);
-      lampHalo(ctx, cx - 41, 87, 9, level);
+      // Halos sit on the hero lanterns: mast pair, window trio,
+      // counter lamp.
+      lampHalo(ctx, cx - 40, 96, 11, level);
+      lampHalo(ctx, cx - 29, 110, 11, level);
+      lampHalo(ctx, cx - 14, 119, 11, level);
+      lampHalo(ctx, cx + 3, 119, 11, level);
+      lampHalo(ctx, cx + 20, 119, 11, level);
+      lampHalo(ctx, cx + 34, 127, 10, level);
       drawClerks(ctx, berth, state, serving);
       lightPool(ctx, cx, 138, 36, level);
     }
@@ -128,8 +148,10 @@ function drawStall(ctx, berth, state, level) {
     blit(ctx, 'stall/noodle', cx - 50, 60);
     if (open) {
       const frame = (state.tick >> 3) % 3;
-      blit(ctx, 'fx/steam' + frame, cx + 17, 58, { alpha: 0.85 });
-      blit(ctx, 'fx/steam' + ((frame + 1) % 3), cx - 24, 108, { alpha: 0.8 });
+      // Steam over the chimney and over the hero bowl.
+      blit(ctx, 'fx/steam' + frame, cx + 21, 54, { alpha: 0.9 });
+      blit(ctx, 'fx/steam' + ((frame + 1) % 3), cx + 2, 76, { alpha: 0.9 });
+      blit(ctx, 'fx/steam' + ((frame + 2) % 3), cx - 31, 94, { alpha: 0.75 });
       lampHalo(ctx, cx + 20, 120, 9, level);
       lampHalo(ctx, cx + 29, 120, 9, level);
       drawClerks(ctx, berth, state, serving);
@@ -212,8 +234,10 @@ function drawCustomer(ctx, customer, state) {
   else frame = 0;
   blit(ctx, 'person/' + customer.segment + '-' + frame, x - 8, feetY - 36);
   if (customer.state === 'walk' || customer.state === 'queue' || customer.state === 'serve') {
+    // Bubbles ride high, over the awning band, so they never cover
+    // the stalls' hero props at counter height.
     const bx = x - 10;
-    const by = feetY - 54 - (customer.id % 3) * 3;
+    const by = feetY - 68 - (customer.id % 3) * 3;
     blit(ctx, 'ui/bubble', bx, by);
     blit(ctx, 'ui/icon-' + customer.want, bx + 6, by + 3);
     rect(ctx, bx + 15, by - 6, 9, 9, PAL.ink);

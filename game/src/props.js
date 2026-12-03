@@ -72,31 +72,41 @@ export function drawLanternStrings(ctx, state, level) {
 
 // Cargo waiting between and in front of the berths: crate stacks,
 // barrels, baskets of each good, a handcart at the pier's end.
+// r6: bigger stacks and deck coils - cargo at hero scale, placed in
+// the gaps so the stalls keep their quiet space.
 export function drawCargo(ctx) {
-  for (const gx of [118, 246]) {
+  for (const gx of [116, 244]) {
     blit(ctx, 'prop/crate', gx, 139);
     blit(ctx, 'prop/crate-sm', gx + 2, 129);
-    blit(ctx, 'prop/barrel', gx + 16, 140);
-    blit(ctx, 'prop/barrel', gx + 24, 142);
+    blit(ctx, 'prop/crate', gx + 13, 140);
+    blit(ctx, 'prop/barrel', gx + 28, 140);
+    blit(ctx, 'prop/barrel', gx + 36, 142);
   }
+  blit(ctx, 'prop/coil-lg', 121, 130);
+  blit(ctx, 'prop/rope-pile', 226, 143);
   blit(ctx, 'prop/basket-lamp', 100, 140);
   blit(ctx, 'prop/basket-noodle', 232, 140);
   blit(ctx, 'prop/basket-coil', 346, 140);
   blit(ctx, 'prop/cart', 352, 128);
+  blit(ctx, 'prop/barrel', 8, 141);
+  blit(ctx, 'prop/crate-sm', 20, 142);
 }
 
 // Boats on the foreground water: a big sailboat left, a smaller one
 // cropped by the right frame edge, the near hull cropped bottom-left
-// so the world feels larger than the viewport, and a moored buoy.
+// so the world feels larger than the viewport, a moored cargo skiff
+// and a buoy. Large shapes only - the water band stays quiet.
 export function drawBoats(ctx, state, mode) {
   const bobA = Math.round(Math.sin(state.tick * 0.06) * 1.3);
   const bobB = Math.round(Math.sin(state.tick * 0.06 + 2) * 1.2);
   blit(ctx, 'boat/sail-lg', 26, 196 + bobA);
   blit(ctx, 'boat/sail-sm', 332, 214 + bobB);
   blit(ctx, 'boat/near', -18, 206 + bobB);
+  blit(ctx, 'boat/skiff', 196, 198 + bobA);
   blit(ctx, 'boat/buoy', 360, 186 + bobA);
   if (mode === 'play' || mode === 'cover') {
     lampHalo(ctx, 68, 202 + bobA, 9, 0.7);
+    lampHalo(ctx, 248, 200 + bobA, 9, 0.6);
   }
 }
 

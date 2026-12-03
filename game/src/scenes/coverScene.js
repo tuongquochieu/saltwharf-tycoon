@@ -12,11 +12,12 @@
 
 import { drawScene } from '../drawPier.js';
 import { plaque } from '../ui/panel.js';
-import { rect } from '../assets/atlas.js';
-import { text, textTwoTone, textWidth } from '../assets/font.js';
+import { blit, rect } from '../assets/atlas.js';
+import { text, textBold, textTracked, textTwoTone, textWidth, textWidthTracked } from '../assets/font.js';
 import { PAL } from '../palette.js';
 import { GOAL_MONEY, LAST_DAY } from '../pierSlots.js';
 import { weatherOnDay } from '../weatherDemand.js';
+import { weatherIcon } from '../ui/hud.js';
 
 function drawWordmarkPlate(ctx) {
   const x = 6;
@@ -30,20 +31,28 @@ function drawWordmarkPlate(ctx) {
   textTwoTone(ctx, 'SALT', 'WHARF', x + 10, y + 3, 6, PAL.paper, PAL.brassLight, PAL.inkDeep);
   ctx.fillStyle = PAL.brassDark;
   ctx.fillRect(x + 10, y + 47, w - 20, 1);
-  text(ctx, 'PIER TYCOON', x + 11, y + 50, 1, PAL.rope);
+  textTracked(ctx, 'PIER TYCOON', x + 11, y + 50, 1, PAL.rope, 1);
   const trades = 'LAMPS - NOODLES - COILS';
   text(ctx, trades, x + w - 11 - textWidth(trades, 1), y + 50, 1, PAL.ropeDim);
 }
 
 // The one real strip: money, day, weather and goal progress read
-// straight off the frozen state, on a dark band over the water.
+// straight off the frozen state, each number paired with its icon,
+// on a dark band over the water.
 function drawLiveStrip(ctx, state) {
   const y = 224;
   rect(ctx, 0, y, 384, 16, 'rgba(8,14,24,0.82)');
   ctx.fillStyle = PAL.brassDark;
   ctx.fillRect(0, y, 384, 1);
-  const left = '$' + state.money + '  DAY ' + state.day + '/' + LAST_DAY + '  ' + weatherOnDay(state, state.day);
-  text(ctx, left, 8, y + 5, 1, PAL.brassLight);
+  const weather = weatherOnDay(state, state.day);
+  blit(ctx, 'ui/icon-coin', 8, y + 4);
+  textBold(ctx, '$' + state.money, 19, y + 5, 1, PAL.brassLight);
+  const dayX = 19 + textWidth('$' + state.money, 1) + 12;
+  blit(ctx, 'ui/icon-cal', dayX, y + 4);
+  textBold(ctx, 'DAY ' + state.day + '/' + LAST_DAY, dayX + 11, y + 5, 1, PAL.paper);
+  const wx = dayX + 11 + textWidth('DAY ' + state.day + '/' + LAST_DAY, 1) + 12;
+  blit(ctx, 'ui/icon-' + weatherIcon(weather), wx, y + 4);
+  textBold(ctx, weather, wx + 11, y + 5, 1, PAL.paper);
   const goal = 'GOAL $' + GOAL_MONEY;
   const gw = textWidth(goal, 1);
   text(ctx, goal, 384 - 8 - gw, y + 5, 1, PAL.rope);

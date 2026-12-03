@@ -8,7 +8,7 @@
 import { panel9, plaque, scrim, rule } from './panel.js';
 import { button } from './button.js';
 import { blit, rect } from '../assets/atlas.js';
-import { text, textCentered, textWidth } from '../assets/font.js';
+import { text, textBold, textCentered, textWidth } from '../assets/font.js';
 import { PAL, GOOD_ACCENTS } from '../palette.js';
 import { GOAL_MONEY, LAST_DAY, stockOf, shelfCapOf, berthSelling } from '../pierSlots.js';
 import { priceTagRect } from '../priceTags.js';
@@ -51,41 +51,43 @@ export function drawTopBar(ctx, state) {
   blit(ctx, 'ui/icon-coin', 8, 5, { scale: 2 });
   const moneyText = '$' + state.money;
   if (textWidth(moneyText, 3) <= 76) {
-    text(ctx, moneyText, 27, 4, 3, PAL.ink);
+    textBold(ctx, moneyText, 27, 4, 3, PAL.ink);
   } else {
-    text(ctx, moneyText, 27, 9, 2, PAL.ink);
+    textBold(ctx, moneyText, 27, 9, 2, PAL.ink);
   }
   // Goal strip along the plaque's foot.
   rect(ctx, 9, 23, 94, 2, PAL.brassDeep);
   rect(ctx, 9, 23, Math.max(0, Math.min(94, Math.round((state.money / GOAL_MONEY) * 94))), 2, '#fff3c4');
   // Day plaque: ink so the paper figures hold their contrast.
   panel9(ctx, 'ink', 112, 3, 78, 24);
-  blit(ctx, 'ui/icon-cal', 117, 6);
-  text(ctx, state.day + '/' + LAST_DAY, 128, 4, 2, PAL.paper);
-  text(ctx, phaseName(state), 128, 20, 1, PAL.rope);
+  blit(ctx, 'ui/icon-cal', 116, 5, { scale: 2 });
+  textBold(ctx, state.day + '/' + LAST_DAY, 136, 4, 2, PAL.paper);
+  text(ctx, phaseName(state), 136, 20, 1, PAL.rope);
   // Weather plaque with demand chips.
   const weather = weatherOnDay(state, state.day);
   panel9(ctx, 'ink', 194, 3, 122, 24);
-  blit(ctx, 'ui/icon-' + weatherIcon(weather), 199, 6);
-  text(ctx, weather, 210, 4, 2, PAL.paper);
+  blit(ctx, 'ui/icon-' + weatherIcon(weather), 198, 5, { scale: 2 });
+  textBold(ctx, weather, 218, 4, 2, PAL.paper);
   text(ctx, 'TMR ' + tomorrowWeather(state), 199, 20, 1, PAL.rope);
-  demandChip(ctx, 242, 5, 'lamp', weather);
-  demandChip(ctx, 265, 5, 'noodle', weather);
-  demandChip(ctx, 288, 5, 'coil', weather);
-  text(ctx, 'DEMAND', 254, 20, 1, PAL.ropeDim);
+  demandChip(ctx, 252, 5, 'lamp', weather);
+  demandChip(ctx, 273, 5, 'noodle', weather);
+  demandChip(ctx, 294, 5, 'coil', weather);
+  text(ctx, 'DEMAND', 262, 20, 1, PAL.ropeDim);
   // Controls.
   button(ctx, state, 320, 4, 18, 22, '', 'pause', null, { style: 'brass', icon: state.paused ? 'play' : 'pause', iconOnly: true });
   button(ctx, state, 340, 4, 20, 22, state.speed + 'X', 'speed', null, { style: 'brass', scale: 1 });
   button(ctx, state, 362, 4, 18, 22, '', 'mute', null, { style: 'brass', icon: state.muted ? 'mute' : 'snd', iconOnly: true, dim: state.muted });
 }
 
-// The hanging price tag: paper card, good icon, price, demand arrow.
+// The hanging price tag: paper card at the stall's right shoulder,
+// good icon and demand arrow stacked at its left edge, the price in
+// bold beside them. It hangs from the sign, clear of the hero prop.
 export function drawPriceTag(ctx, state, berth) {
   const stall = berth.stall;
   if (!stall) return;
   const r = priceTagRect(berth.index);
   const selected = state.selectedBerth === berth.index;
-  rect(ctx, r.x + r.w / 2, r.y - 9, 1, 9, PAL.ropeDim);
+  rect(ctx, r.x + r.w / 2, r.y - 5, 1.6, 5, PAL.ropeDim);
   plaque(ctx, r.x, r.y, r.w, r.h, 'paper');
   if (selected) {
     ctx.strokeStyle = PAL.brassLight;
@@ -93,10 +95,10 @@ export function drawPriceTag(ctx, state, berth) {
     ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3);
   }
   blit(ctx, 'ui/icon-' + goodIcon(stall.good), r.x + 3, r.y + 2);
+  blit(ctx, 'ui/icon-arrow-' + demandArrow(weatherOnDay(state, state.day), stall.good), r.x + 3, r.y + 11);
   const tagText = '$' + stall.price;
-  const scale = textWidth(tagText, 3) <= r.w - 16 ? 3 : 2;
-  text(ctx, tagText, r.x + 13, r.y + Math.round((r.h - 7 * scale) / 2), scale, PAL.ink);
-  blit(ctx, 'ui/icon-arrow-' + demandArrow(weatherOnDay(state, state.day), stall.good), r.x + 3, r.y + r.h - 10);
+  const scale = textWidth(tagText, 2) <= r.w - 14 ? 2 : 1;
+  textBold(ctx, tagText, r.x + 13, r.y + Math.round((r.h - 7 * scale) / 2), scale, PAL.ink);
 }
 
 // Stock reads two ways: pips for the count, a bar for the glance.
@@ -165,37 +167,42 @@ export function noticeFor(state) {
 function demandRow(ctx, x, y, good, weather, hot) {
   const d = demandFor(weather, good);
   const word = demandWord(weather, good);
-  blit(ctx, 'ui/icon-' + goodIcon(good), x, y);
-  text(ctx, typeForGood(good).sign, x + 12, y + 1, 1, hot ? PAL.brassLight : PAL.paper);
-  blit(ctx, 'ui/icon-arrow-' + demandArrow(weather, good), x + 64, y);
-  rect(ctx, x + 76, y + 2, 62, 4, 'rgba(27,23,20,0.5)');
-  rect(ctx, x + 76, y + 2, Math.round(62 * Math.min(1, d / 2.3)), 4, GOOD_ACCENTS[good]);
-  text(ctx, 'X' + d.toFixed(1), x + 142, y + 1, 1, PAL.rope);
-  text(ctx, word, x + 172, y + 1, 1, word === 'HOT' ? PAL.up : word === 'COLD' ? PAL.down : PAL.ropeDim);
+  if (hot) {
+    rect(ctx, x - 4, y - 2, 252, 20, 'rgba(232,178,62,0.16)');
+    rect(ctx, x - 4, y - 2, 252, 1.4, PAL.brassDark);
+  }
+  blit(ctx, 'ui/icon-' + goodIcon(good), x, y, { scale: 2 });
+  if (hot) textBold(ctx, typeForGood(good).sign, x + 20, y + 1, 2, PAL.brassLight);
+  else text(ctx, typeForGood(good).sign, x + 20, y + 1, 2, PAL.paper);
+  blit(ctx, 'ui/icon-arrow-' + demandArrow(weather, good), x + 106, y, { scale: 2 });
+  rect(ctx, x + 126, y + 5, 28, 6, 'rgba(27,23,20,0.5)');
+  rect(ctx, x + 126, y + 5, Math.round(28 * Math.min(1, d / 2.3)), 6, GOOD_ACCENTS[good]);
+  textBold(ctx, 'X' + d.toFixed(1), x + 158, y + 1, 2, PAL.paper);
+  textBold(ctx, word, x + 208, y + 4, 1, word === 'HOT' ? PAL.up : word === 'COLD' ? PAL.down : PAL.ropeDim);
 }
 
 export function drawNotice(ctx, state) {
   const notice = noticeFor(state);
   const x = 56;
-  const y = 38;
+  const y = 31;
   const w = 272;
-  const h = 156;
+  const h = 178;
   scrim(ctx, 0.42);
   plaque(ctx, x, y, w, h, 'ink');
-  // Title row: weather glyph, title, day chip. Long titles step down
-  // a scale so the chip never collides.
-  blit(ctx, 'ui/icon-' + weatherIcon(notice.weather), x + 12, y + 10, { scale: 2 });
+  // Title row: weather glyph at 24px, title, day chip. Long titles
+  // step down a scale so the chip never collides.
+  blit(ctx, 'ui/icon-' + weatherIcon(notice.weather), x + 10, y + 7, { scale: 3 });
   const titleScale = textWidth(notice.title, 3) <= 178 ? 3 : 2;
-  text(ctx, notice.title, x + 34, y + (titleScale === 3 ? 11 : 14), titleScale, PAL.paper);
+  textBold(ctx, notice.title, x + 40, y + (titleScale === 3 ? 10 : 13), titleScale, PAL.paper);
   rect(ctx, x + w - 46, y + 10, 34, 13, PAL.inkSoft);
   blit(ctx, 'ui/icon-cal', x + w - 43, y + 12);
   text(ctx, 'D' + state.day, x + w - 32, y + 13, 1, PAL.rope);
-  rule(ctx, x + 12, y + 34, w - 24, PAL.brassDark);
-  let ry = y + 42;
+  rule(ctx, x + 12, y + 36, w - 24, PAL.brassDark);
+  let ry = y + 44;
   if (notice.kind === 'demand') {
     for (const good of GOODS) {
       demandRow(ctx, x + 14, ry, good, notice.weather, good === notice.hot);
-      ry += 13;
+      ry += 20;
     }
     ry += 2;
     text(ctx, notice.line, x + 14, ry, 1, PAL.rope);
@@ -203,7 +210,7 @@ export function drawNotice(ctx, state) {
     const t = typeForGood(notice.hot);
     if (notice.berth >= 0) {
       const stall = state.berths[notice.berth].stall;
-      text(ctx, t.sign + ' NOW $' + stall.price + ' - HINT $' + suggestedPrice(state, notice.berth), x + 14, ry, 1, PAL.paper);
+      textBold(ctx, t.sign + ' NOW $' + stall.price + ' - HINT $' + suggestedPrice(state, notice.berth), x + 14, ry, 1, PAL.paper);
     } else {
       text(ctx, 'NO ' + t.sign + ' STALL ON THE PIER', x + 14, ry, 1, PAL.down);
     }
@@ -218,7 +225,7 @@ export function drawNotice(ctx, state) {
     ry += 13;
     for (const good of GOODS) {
       demandRow(ctx, x + 14, ry, good, notice.weather, false);
-      ry += 13;
+      ry += 20;
     }
     ry += 2;
     const tmr = tomorrowWeather(state);
@@ -228,14 +235,14 @@ export function drawNotice(ctx, state) {
   // The decision row: one real action, one dismissal.
   const by = y + h - 30;
   if (notice.kind === 'demand' && notice.berth >= 0) {
-    button(ctx, state, x + 12, by, 140, 22, 'RAISE $1', 'noticeRaise', null, { style: 'brass', scale: 2, icon: notice.hot });
+    button(ctx, state, x + 12, by, 140, 22, 'RAISE $1', 'noticeRaise', null, { style: 'brass', scale: 2, icon: notice.hot, iconScale: 2 });
   } else if (notice.kind === 'demand' && notice.emptyBerth >= 0) {
     const t = typeForGood(notice.hot);
-    button(ctx, state, x + 12, by, 140, 22, 'LEASE $' + t.leaseCost, 'noticeLease', null, { style: 'brass', scale: 2, icon: notice.hot, dim: state.money < t.leaseCost });
+    button(ctx, state, x + 12, by, 140, 22, 'LEASE $' + t.leaseCost, 'noticeLease', null, { style: 'brass', scale: 2, icon: notice.hot, iconScale: 2, dim: state.money < t.leaseCost });
   } else if (notice.kind === 'gale' && !state.gangway) {
-    button(ctx, state, x + 12, by, 140, 22, 'GANGWAY $40', 'noticeGangway', null, { style: 'brass', scale: 2, icon: 'coil', dim: state.money < 40 });
+    button(ctx, state, x + 12, by, 140, 22, 'GANGWAY $40', 'noticeGangway', null, { style: 'brass', scale: 2, icon: 'coil', iconScale: 2, dim: state.money < 40 });
   } else {
-    button(ctx, state, x + 12, by, 140, 22, 'PRICES SET', 'noticeDismiss', null, { style: 'brass', scale: 2, icon: 'check' });
+    button(ctx, state, x + 12, by, 140, 22, 'PRICES SET', 'noticeDismiss', null, { style: 'brass', scale: 2, icon: 'check', iconScale: 2 });
   }
   button(ctx, state, x + 160, by, 100, 22, notice.kind === 'gale' ? 'RIDE IT OUT' : 'KEEP PRICES', 'noticeDismiss', null, { style: 'wood', scale: 1 });
 }

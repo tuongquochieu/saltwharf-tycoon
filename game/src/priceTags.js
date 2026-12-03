@@ -85,7 +85,11 @@ export function suggestedPrice(state, berthIndex) {
   return Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(raw)));
 }
 
+// The price tag hangs from the stall sign's lower edge at the
+// stall's right shoulder: beside the hero prop, never over it. The
+// digits stay big - a price board reads "shop" at a glance - but the
+// board no longer covers the goods it prices.
 export function priceTagRect(berthIndex) {
   const cx = [70, 192, 314][berthIndex];
-  return { x: cx + 12, y: 108, w: 50, h: 24 };
+  return { x: cx + 20, y: 86, w: 48, h: 20 };
 }

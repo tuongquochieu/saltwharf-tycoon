@@ -8,6 +8,8 @@ Saltwharf is a pier tycoon game. Three berths on a boardwalk over the water can 
 
 The pier is drawn on a 384×240 canvas backed at 768×480: every stall, customer, boat, icon and panel tile is painted in code into a boot atlas (`game/src/assets/`) and blitted by a UI kit of 9-slice panels, state buttons and a baked bitmap font (`game/src/ui/`), so frames are deterministic and pixel-exact. The stall cards, segment legend, forecast strip and ledger panels beside the canvas are plain HTML, so the fine print stays crisp at any size.
 
+Each stall carries one oversized signature prop, painted as a named atlas painter and echoed by its 16px sign icon: the **Lamp Kiosk** (`paintHeroLantern`, `paintCounterLamp`) hangs a ribbed lantern cluster under a peaked teal gable; the **Noodle Barge** (`paintHeroBowl`, `paintNorenCurtain`) serves from a giant bowl with chopsticks lifting noodle strands, under a noren curtain beside its steaming pot; the **Net Loft** (`paintHeroCoil`, `paintDiamondNet`) dries a diamond-mesh net on an A-frame hung with oversized rope coils and red buoys. The icon set is explicit 8×8 pixel maps (`ICON_MAPS`) — simplified copies of those props — and the bitmap face ships plain, bold and outlined treatments from one baked 5×7 alphabet.
+
 ## Systems
 
 - **3 stalls** — Lamp Kiosk ($90), Noodle Barge ($110), Net Loft ($80), one good each, leased per berth

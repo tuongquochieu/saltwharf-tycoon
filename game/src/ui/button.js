@@ -41,14 +41,16 @@ export function button(ctx, state, x, y, w, h, label, action, arg, opts = {}) {
   const ink = opts.labelColor || (style === 'brass' ? PAL.ink : style === 'paper' ? PAL.ink : PAL.paper);
   const labelInk = dim ? PAL.ropeDim : ink;
   if (opts.iconOnly) {
-    blit(ctx, 'ui/icon-' + opts.icon, x + (w - 8) / 2, y + (h - 8) / 2);
+    const is = opts.iconScale || 1;
+    blit(ctx, 'ui/icon-' + opts.icon, x + (w - 8 * is) / 2, y + (h - 8 * is) / 2, { scale: is });
   } else if (label) {
     const ty = y + Math.round((h - 7 * scale) / 2);
     if (opts.icon) {
-      const total = 8 + 3 + textWidth(label, scale);
+      const is = opts.iconScale || 1;
+      const total = 8 * is + 3 + textWidth(label, scale);
       const sx = x + Math.round((w - total) / 2);
-      blit(ctx, 'ui/icon-' + opts.icon, sx, y + Math.round((h - 8) / 2));
-      text(ctx, label, sx + 11, ty, scale, labelInk);
+      blit(ctx, 'ui/icon-' + opts.icon, sx, y + Math.round((h - 8 * is) / 2), { scale: is });
+      text(ctx, label, sx + 8 * is + 3, ty, scale, labelInk);
     } else {
       textCentered(ctx, label, x + w / 2, ty, scale, labelInk);
     }

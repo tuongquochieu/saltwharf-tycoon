@@ -10,7 +10,7 @@
 import { plaque, rule } from './panel.js';
 import { button } from './button.js';
 import { blit, rect } from '../assets/atlas.js';
-import { text, textWidth } from '../assets/font.js';
+import { text, textBold, textWidth } from '../assets/font.js';
 import { PAL, SEGMENT_COATS } from '../palette.js';
 import { GOAL_MONEY, LAST_DAY } from '../pierSlots.js';
 import { profitHistory, lossExplanation } from '../ledger.js';
@@ -20,11 +20,11 @@ import { weatherIcon } from './hud.js';
 import { typeForGood } from '../stallCatalog.js';
 
 function ledgerRow(ctx, x, y, icon, label, amount, color, note) {
-  blit(ctx, 'ui/icon-' + icon, x, y);
-  text(ctx, label, x + 12, y, 2, PAL.paper);
-  if (note) text(ctx, note, x + 118, y + 4, 1, PAL.down);
+  blit(ctx, 'ui/icon-' + icon, x, y, { scale: 2 });
+  text(ctx, label, x + 20, y + 1, 2, PAL.paper);
+  if (note) text(ctx, note, x + 126, y + 5, 1, PAL.down);
   const amountText = (amount < 0 ? '-' : '+') + Math.abs(amount);
-  text(ctx, amountText, x + 288 - textWidth(amountText, 2), y, 2, color);
+  textBold(ctx, amountText, x + 288 - textWidth(amountText, 2), y + 1, 2, color);
 }
 
 // Three segment columns: coat chip, name, bought bar over refused
@@ -42,8 +42,9 @@ function segmentColumns(ctx, x, y, rec) {
     const cx = x + i * 97;
     const sold = seg[id] ? seg[id].sold : 0;
     const refused = seg[id] ? seg[id].refused : 0;
-    rect(ctx, cx, y + 8, 7, 7, SEGMENT_COATS[id]);
-    text(ctx, names[id], cx + 10, y + 8, 1, PAL.paper);
+    rect(ctx, cx, y + 8, 9, 9, SEGMENT_COATS[id]);
+    rect(ctx, cx, y + 8, 9, 1.4, PAL.ink);
+    text(ctx, names[id], cx + 12, y + 9, 1, PAL.paper);
     const counts = sold + '/' + refused;
     text(ctx, counts, cx + 90 - textWidth(counts, 1), y + 8, 1, PAL.rope);
     rect(ctx, cx, y + 18, Math.round(88 * (sold / scale)), 3, PAL.up);
@@ -88,28 +89,28 @@ export function drawLedgerPanel(ctx, state) {
   const buttonsY = y + h - 24;
   plaque(ctx, x, y, w, h, 'wood');
   // Header: the day and its net, big enough to read across the room.
-  text(ctx, 'DAY ' + rec.day, ix, y + 9, 3, PAL.paper);
+  textBold(ctx, 'DAY ' + rec.day, ix, y + 9, 3, PAL.paper);
   const netText = (rec.net < 0 ? '-' : '+') + Math.abs(rec.net);
-  text(ctx, netText, ix + 288 - textWidth(netText, 4), y + 6, 4, rec.net < 0 ? PAL.down : PAL.up);
+  textBold(ctx, netText, ix + 288 - textWidth(netText, 4), y + 6, 4, rec.net < 0 ? PAL.down : PAL.up);
   text(ctx, 'NET', ix + 288 - textWidth(netText, 4) - 24, y + 24, 1, PAL.ropeDim);
   rule(ctx, ix, y + 32, 288, PAL.ropeDim);
-  // Cause rows, each with its system icon.
+  // Cause rows, each with its system icon at 16px.
   let ry = y + 38;
   ledgerRow(ctx, ix, ry, 'coin', 'SALES', rec.sales, PAL.up);
-  ry += 15;
+  ry += 17;
   ledgerRow(ctx, ix, ry, 'crate', 'STOCK', -rec.stockBought, PAL.paper);
-  ry += 15;
+  ry += 17;
   ledgerRow(ctx, ix, ry, 'noodle', 'SPOILAGE', -rec.spoilage, rec.spoilage > 0 ? PAL.down : PAL.paper, rec.spoiledBowls > 0 ? rec.spoiledBowls + ' BOWLS' : '');
-  ry += 15;
+  ry += 17;
   ledgerRow(ctx, ix, ry, 'clerk', 'WAGES', -rec.wages, PAL.paper);
-  ry += 15;
+  ry += 17;
   if (rec.leases > 0) {
     ledgerRow(ctx, ix, ry, 'cal', 'LEASES', -rec.leases, PAL.paper);
-    ry += 15;
+    ry += 17;
   }
   if (rec.upgrades > 0) {
     ledgerRow(ctx, ix, ry, 'star', 'UPGRADES', -rec.upgrades, PAL.paper);
-    ry += 15;
+    ry += 17;
   }
   // The explained-cause line rides only when the board has room; the
   // HTML ledger always carries it.
@@ -125,8 +126,8 @@ export function drawLedgerPanel(ctx, state) {
   profitBars(ctx, state, ix, ry, chartH);
   ry += 10 + chartH + 12;
   // Money against the goal.
-  blit(ctx, 'ui/icon-coin', ix, ry);
-  text(ctx, 'MONEY $' + state.money, ix + 12, ry, 2, PAL.brassLight);
+  blit(ctx, 'ui/icon-coin', ix, ry - 1, { scale: 2 });
+  textBold(ctx, 'MONEY $' + state.money, ix + 20, ry, 2, PAL.brassLight);
   const barX = ix + 150;
   rect(ctx, barX, ry + 3, 64, 8, PAL.inkSoft);
   rect(ctx, barX, ry + 3, Math.max(0, Math.min(64, Math.round((state.money / GOAL_MONEY) * 64))), 8, PAL.brass);

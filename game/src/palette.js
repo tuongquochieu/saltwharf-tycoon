@@ -105,9 +105,9 @@ export const WATER_BANDS = {
 // Segment coat colours, mirrored from the crowd module for chips and
 // bubbles (the sim keeps its own copy on each customer).
 export const SEGMENT_COATS = {
-  local: '#3f6d78',
-  stroller: '#a87347',
-  tourist: '#6e4a6e',
+  local: '#3f8ea0',
+  stroller: '#c07f3e',
+  tourist: '#8a5aa0',
 };
 
 // Accent per good, for bars, reflections and demand rows.
