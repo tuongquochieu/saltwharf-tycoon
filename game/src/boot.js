@@ -232,6 +232,7 @@ function syncCards() {
     const stallRows = card.querySelector('.stallRows');
     const foot = card.querySelector('.cardFoot');
     if (!berth.stall) {
+      delete card.dataset.good;
       name.textContent = 'BERTH ' + (i + 1);
       meta.textContent = 'Empty — lease a stall';
       leaseRow.hidden = false;
@@ -244,6 +245,7 @@ function syncCards() {
     }
     const stall = berth.stall;
     const t = stallType(stall.typeId);
+    card.dataset.good = stall.good;
     name.textContent = t.name;
     meta.textContent = t.tagline + ' · sold ' + stall.soldToday + ' today (' + moneyText(stall.takingsToday) + ')';
     leaseRow.hidden = true;
@@ -251,6 +253,12 @@ function syncCards() {
     card.querySelector('.priceVal').textContent = '$' + stall.price;
     card.querySelector('.hintVal').textContent = 'hint $' + suggestedPrice(state, i);
     card.querySelector('.stockVal').textContent = stockOf(stall) + '/' + shelfCapOf(stall);
+    const fill = card.querySelector('.stockFill');
+    if (fill) {
+      const frac = shelfCapOf(stall) > 0 ? stockOf(stall) / shelfCapOf(stall) : 0;
+      fill.style.width = Math.round(frac * 100) + '%';
+      fill.classList.toggle('low', stockOf(stall) <= 3);
+    }
     card.querySelector('.clerkVal').textContent = stall.clerks + (stall.secondClerk ? '/2' : '/1');
     const buyBtn = card.querySelector('[data-act="buyStock"]');
     buyBtn.textContent = 'BUY CRATE $' + crateCost(stall.typeId);
@@ -331,7 +339,7 @@ function syncPanels(force) {
       ' · tourists ' + seg.tourist.sold + '/' + seg.tourist.refused,
   );
   const strip = forecastStrip(state, 5)
-    .map((f, i) => '<div class="fchip' + (i === 0 ? ' today' : '') + '">DAY ' + f.day + '<b>' + f.weather + '</b></div>')
+    .map((f, i) => '<div class="fchip w-' + f.weather.toLowerCase() + (i === 0 ? ' today' : '') + '">DAY ' + f.day + '<b>' + f.weather + '</b></div>')
     .join('');
   setHtml('forecastStrip', strip);
   const weather = weatherOnDay(state, state.day);

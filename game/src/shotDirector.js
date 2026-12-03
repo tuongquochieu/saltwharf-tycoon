@@ -10,7 +10,7 @@ import { hireClerk, fireClerk } from './clerkShift.js';
 import { buyUpgrade } from './upgrades.js';
 import { startNextDay } from './ledger.js';
 import { stepWorld, queueLengthAt } from './customerWalk.js';
-import { DAY_TICKS } from './dayClock.js';
+import { DAY_TICKS, dayProgress } from './dayClock.js';
 
 export function shotFromUrl(search) {
   const params = new URLSearchParams(search || '');
@@ -120,9 +120,14 @@ function coverScore(state) {
   score += new Set(state.customers.map((c) => c.segment)).size * 4;
   score += Math.min(3, state.customers.filter((c) => c.x > 285 && c.state === 'walk').length);
   if (state.plaquePulse > 0) score += 3;
-  // A poster never shows a refusal: TOO DEAR, SOLD OUT and WALKED OFF
-  // labels all but disqualify the moment.
-  for (const label of state.labels) score -= label.text === 'SOLD OUT' ? 16 : label.text === 'TOO DEAR' ? 12 : 8;
+  // Dusk is the poster's hour: lamps lit against a cooling sky read
+  // richer than noon, so moments late in the day earn a bonus.
+  const p = dayProgress(state);
+  if (p > 0.55 && p < 0.92) score += 7;
+  // A poster never shows a refusal: any live label (TOO DEAR, SOLD
+  // OUT, WALKED OFF) disqualifies the moment outright, however busy
+  // the counters are.
+  if (state.labels.length > 0) return -100000 + score;
   return score;
 }
 

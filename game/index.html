@@ -8,24 +8,30 @@
   :root {
     --ink: #1b1714;
     --panel: #1d2f42;
-    --panel2: #243a52;
+    --panel2: #26405c;
     --line: #3a5a78;
     --paper: #efe6cf;
     --rope: #e4d4b0;
     --ropeDim: #c9b183;
-    --brass: #d7a441;
-    --brassLight: #f0c14a;
+    --brass: #e8b23e;
+    --brassLight: #ffd968;
+    --brassDark: #9a742a;
     --up: #7fb069;
     --down: #e0655f;
     --local: #4f9db0;
     --stroller: #d29a5f;
     --tourist: #b07cc0;
+    --lamp: #e8b23e;
+    --noodle: #d94f30;
+    --coil: #2fa8a0;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: #0d1f30;
+    background:
+      radial-gradient(1100px 480px at 50% -120px, rgba(232,178,62,0.14), rgba(232,178,62,0) 60%),
+      linear-gradient(180deg, #10253c 0%, #0d1f30 340px, #0a1a2a 100%);
     color: var(--paper);
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     min-height: 100vh;
@@ -36,53 +42,62 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 6px 12px;
-    background: #12283e;
+    padding: 7px 12px;
+    background: linear-gradient(180deg, #17334f, #12283e);
     border-bottom: 3px solid var(--brass);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.45);
     flex-wrap: wrap;
   }
-  .brand { font-size: 27px; font-weight: 800; letter-spacing: 2px; color: var(--paper); }
-  .brand span { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--ropeDim); margin-left: 6px; }
+  .brand { font-size: 30px; font-weight: 900; letter-spacing: 2px; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+  .brand .salt { color: var(--brassLight); font-size: inherit; margin-left: 0; letter-spacing: 2px; }
+  .brand span { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--ropeDim); margin-left: 6px; text-shadow: none; }
   .stat {
-    background: var(--panel2);
+    background: linear-gradient(180deg, var(--panel2), #1d334e);
     border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 4px 10px;
+    border-radius: 7px;
+    padding: 4px 11px;
     font-size: 11px;
     letter-spacing: 1px;
     color: var(--ropeDim);
     line-height: 1.25;
+    box-shadow: inset 0 1px 0 rgba(255,246,216,0.12), 0 2px 4px rgba(0,0,0,0.3);
   }
-  .stat b { display: block; font-size: 23px; color: var(--paper); letter-spacing: 0; }
-  .stat.brass { background: var(--brass); color: #5c430f; border-color: #9a742a; }
+  .stat b { display: block; font-size: 24px; color: var(--paper); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .stat.brass { background: linear-gradient(180deg, var(--brassLight), var(--brass)); color: #5c430f; border-color: var(--brassDark); }
   .stat.brass b { color: var(--ink); }
   .goalwrap { font-size: 11px; letter-spacing: 1px; color: var(--ropeDim); }
-  .goalbar { width: 170px; height: 12px; background: #0a1826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 3px; }
-  #goalFill { height: 100%; width: 0%; background: var(--brassLight); }
+  .goalbar { width: 176px; height: 13px; background: #0a1826; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; margin-top: 3px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+  #goalFill {
+    height: 100%; width: 0%;
+    background: repeating-linear-gradient(45deg, var(--brassLight) 0 10px, var(--brass) 10px 20px);
+    transition: width 0.3s ease;
+  }
   .topbtns { margin-left: auto; display: flex; gap: 8px; }
   button {
     font: inherit;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.5px;
-    background: #2c4a6b;
+    background: linear-gradient(180deg, #37597e, #2c4a6b);
     color: var(--paper);
     border: 1px solid var(--line);
     border-bottom: 3px solid #16283e;
-    border-radius: 6px;
+    border-radius: 7px;
     padding: 6px 10px;
     cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
   }
-  button:hover { background: #37597e; }
-  button:disabled { opacity: 0.45; cursor: default; }
-  button.brass { background: var(--brass); color: var(--ink); border-color: #9a742a; }
-  button.brass:hover { background: var(--brassLight); }
+  button:hover { background: linear-gradient(180deg, #41678f, #33557a); }
+  button:active { transform: translateY(1px); border-bottom-width: 2px; }
+  button:disabled { opacity: 0.45; cursor: default; transform: none; }
+  button.brass { background: linear-gradient(180deg, var(--brassLight), var(--brass)); color: var(--ink); border-color: var(--brassDark); border-bottom-color: #7c5c1e; }
+  button.brass:hover { background: linear-gradient(180deg, #ffe08a, var(--brassLight)); }
   #startBar, #endBar {
     display: none;
     align-items: center;
     gap: 14px;
     padding: 8px 14px;
-    background: #3a2c14;
+    background: linear-gradient(180deg, #463614, #3a2c14);
     border-bottom: 1px solid var(--brass);
     font-size: 14px;
   }
@@ -103,65 +118,89 @@
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     border: 4px solid #6e452a;
-    border-radius: 4px;
+    border-radius: 6px;
     background: #14324a;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,217,104,0.15);
     cursor: pointer;
     touch-action: none;
   }
   #cards { display: flex; gap: 10px; margin-top: 8px; }
   .card {
     flex: 1;
-    background: var(--panel);
+    background: linear-gradient(180deg, #22394f, var(--panel));
     border: 2px solid var(--line);
-    border-radius: 8px;
+    border-top: 5px solid var(--line);
+    border-radius: 9px;
     padding: 7px 9px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
   }
-  .card.selected { border-color: var(--brassLight); }
-  .card h3 { margin: 0 0 2px; font-size: 17px; letter-spacing: 1px; }
+  .card[data-good="lamp"] { border-top-color: var(--lamp); }
+  .card[data-good="noodle"] { border-top-color: var(--noodle); }
+  .card[data-good="coil"] { border-top-color: var(--coil); }
+  .card.selected { border-color: var(--brassLight); box-shadow: 0 0 0 1px var(--brassLight), 0 3px 10px rgba(0,0,0,0.4); }
+  .card h3 { margin: 0 0 2px; font-size: 18px; letter-spacing: 1px; }
+  .card[data-good="lamp"] h3 { color: var(--lamp); }
+  .card[data-good="noodle"] h3 { color: #ff8a6b; }
+  .card[data-good="coil"] h3 { color: #5fd4c8; }
   .cardMeta { font-size: 12.5px; color: var(--ropeDim); margin-bottom: 6px; min-height: 15px; }
   .leaseRow { display: flex; flex-direction: column; gap: 5px; }
   .stallRow { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 12.5px; color: var(--ropeDim); }
-  .stallRow b { color: var(--paper); font-size: 21px; min-width: 40px; text-align: center; }
-  .stallRow button { padding: 3px 8px; font-size: 12px; }
+  .stallRow b { color: var(--paper); font-size: 22px; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  .stallRow button { padding: 3px 9px; font-size: 13px; }
   .hintVal { color: var(--brassLight); font-size: 11px; }
+  .stockBar { flex: 1; height: 10px; background: #0a1826; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; box-shadow: inset 0 2px 3px rgba(0,0,0,0.5); }
+  .stockBar .fill { height: 100%; width: 0%; background: var(--up); transition: width 0.25s ease; }
+  .stockBar .fill.low { background: var(--down); }
   .cardFoot { font-size: 11px; color: var(--ropeDim); margin-top: 4px; }
   .cardFoot .warn { color: var(--down); font-weight: 700; }
   #side { width: 440px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
   .panel {
-    background: var(--panel);
+    background: linear-gradient(180deg, #22394f, var(--panel));
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 7px 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
   }
-  .panel h2 { margin: 0 0 4px; font-size: 15px; letter-spacing: 2px; color: var(--brassLight); }
-  .panel.hot { border-color: var(--brassLight); background: #2a2417; }
-  .lrow { display: flex; justify-content: space-between; font-size: 13.5px; padding: 0; }
+  .panel h2 {
+    margin: 0 0 5px; font-size: 15px; letter-spacing: 2px; color: var(--brassLight);
+    border-bottom: 2px solid rgba(232,178,62,0.35); padding-bottom: 4px;
+  }
+  .panel.hot { border-color: var(--brassLight); background: linear-gradient(180deg, #332a18, #2a2417); }
+  .lrow { display: flex; justify-content: space-between; font-size: 13.5px; padding: 1px 0; font-variant-numeric: tabular-nums; }
   .lrow .pos { color: var(--up); font-weight: 700; }
   .lrow .neg { color: var(--down); font-weight: 700; }
-  .lrow.head { font-size: 20px; font-weight: 800; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 4px; }
+  .lrow.head { font-size: 21px; font-weight: 800; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 4px; }
   .note { font-size: 12px; color: var(--ropeDim); margin-top: 4px; }
   .note.bad { color: var(--down); }
   #profitBars { display: flex; align-items: flex-end; gap: 5px; height: 66px; margin-top: 6px; border-bottom: 2px solid var(--ropeDim); padding: 0 2px; }
   .pbar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-  .pbar .fill { width: 100%; border-radius: 2px 2px 0 0; }
-  .pbar .fill.up { background: var(--up); }
-  .pbar .fill.down { background: var(--down); }
+  .pbar .fill { width: 100%; border-radius: 3px 3px 0 0; box-shadow: inset 0 1px 0 rgba(255,246,216,0.35); }
+  .pbar .fill.up { background: linear-gradient(180deg, #9ccb84, var(--up)); }
+  .pbar .fill.down { background: linear-gradient(180deg, #e88a84, var(--down)); }
   .pbar .d { font-size: 10px; color: var(--ropeDim); margin-top: 2px; }
   #profitBarsWrap .cap { font-size: 11px; color: var(--ropeDim); letter-spacing: 1px; margin-top: 4px; display: flex; justify-content: space-between; }
-  .segrow { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; }
-  .dot { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #0a1826; flex: 0 0 auto; }
+  .segrow { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2.5px 0; }
+  .dot { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #0a1826; flex: 0 0 auto; box-shadow: inset 0 1px 0 rgba(255,246,216,0.4); }
   .segrow .who { font-weight: 800; letter-spacing: 1px; width: 96px; }
   .segrow .what { color: var(--ropeDim); flex: 1; }
-  .segrow .nums { font-variant-numeric: tabular-nums; }
+  .segrow .nums { font-variant-numeric: tabular-nums; font-weight: 700; }
   #forecastStrip { display: flex; gap: 6px; }
-  .fchip { flex: 1; text-align: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 2px; font-size: 11px; color: var(--ropeDim); }
+  .fchip { flex: 1; text-align: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 2px; font-size: 11px; color: var(--ropeDim); }
   .fchip b { display: block; font-size: 13px; color: var(--paper); }
-  .fchip.today { border-color: var(--brassLight); }
+  .fchip.today { border-color: var(--brassLight); box-shadow: 0 0 0 1px var(--brassLight); }
+  .fchip.w-clear { background: linear-gradient(180deg, #2c4a6b, #24405e); }
+  .fchip.w-clear b { color: var(--brassLight); }
+  .fchip.w-fog { background: linear-gradient(180deg, #41586a, #35495c); }
+  .fchip.w-rain { background: linear-gradient(180deg, #2a4a6e, #213d5c); }
+  .fchip.w-rain b { color: #9fd0e8; }
+  .fchip.w-gale { background: linear-gradient(180deg, #4a4436, #3d382c); }
+  .fchip.w-gale b { color: #e8e2d4; }
   #demandToday { font-size: 13px; margin-top: 6px; }
+  #demandToday b { color: var(--brassLight); }
   #upgradeBox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #upgradeBox button { text-align: left; font-size: 13.5px; line-height: 1.3; padding: 8px 10px; }
   #upgradeBox button small { display: block; color: var(--ropeDim); font-weight: 600; font-size: 11.5px; }
-  #upgradeBox button.owned { background: var(--brass); color: var(--ink); border-color: #9a742a; opacity: 1; }
+  #upgradeBox button.owned { background: linear-gradient(180deg, var(--brassLight), var(--brass)); color: var(--ink); border-color: var(--brassDark); opacity: 1; }
   #upgradeBox button.owned small { color: #5c430f; }
   .help { font-size: 12px; line-height: 1.35; color: var(--rope); }
   .help b { color: var(--paper); }
@@ -170,7 +209,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">SALTWHARF<span>A PIER TYCOON</span></div>
+  <div class="brand"><span class="salt">SALT</span>WHARF<span>A PIER TYCOON</span></div>
   <div class="stat brass">MONEY<b id="moneyVal">$220</b></div>
   <div class="stat">DAY<b><span id="dayVal">1/30</span> <span id="phaseVal" style="font-size:12px;color:var(--ropeDim)">DAWN</span></b></div>
   <div class="stat">WEATHER<b><span id="weatherVal">FOG</span> <span id="tmrVal" style="font-size:12px;color:var(--ropeDim)">TMR -</span></b></div>
@@ -204,7 +243,7 @@
         </div>
         <div class="stallRows" hidden>
           <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
-          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><div class="stockBar"><div class="fill stockFill"></div></div><button data-act="buyStock">BUY CRATE</button></div>
           <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
         </div>
         <div class="cardFoot"></div>
@@ -219,7 +258,7 @@
         </div>
         <div class="stallRows" hidden>
           <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
-          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><div class="stockBar"><div class="fill stockFill"></div></div><button data-act="buyStock">BUY CRATE</button></div>
           <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
         </div>
         <div class="cardFoot"></div>
@@ -234,7 +273,7 @@
         </div>
         <div class="stallRows" hidden>
           <div class="stallRow">PRICE <button data-act="priceDown">−</button><b class="priceVal">$6</b><button data-act="priceUp">+</button><span class="hintVal"></span></div>
-          <div class="stallRow">STOCK <span class="stockVal"></span><button data-act="buyStock">BUY CRATE</button></div>
+          <div class="stallRow">STOCK <span class="stockVal"></span><div class="stockBar"><div class="fill stockFill"></div></div><button data-act="buyStock">BUY CRATE</button></div>
           <div class="stallRow">CLERKS <span class="clerkVal"></span><button data-act="hire">HIRE</button><button data-act="fire">FIRE</button></div>
         </div>
         <div class="cardFoot"></div>

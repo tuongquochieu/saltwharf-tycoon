@@ -18,20 +18,20 @@ import { phaseName } from './dayClock.js';
 export const PAL = {
   ink: '#1b1714',
   inkSoft: '#241a12',
-  board: '#8d5b3a',
+  board: '#9c6238',
   boardDark: '#6e452a',
-  boardLight: '#a87347',
+  boardLight: '#c08a4e',
   rope: '#e4d4b0',
   ropeDim: '#c9b183',
-  brass: '#d7a441',
-  brassLight: '#f0c14a',
+  brass: '#e8b23e',
+  brassLight: '#ffd968',
   brassDark: '#9a742a',
-  waterDeep: '#14324a',
-  waterLight: '#2f6d78',
+  waterDeep: '#123a52',
+  waterLight: '#2f7d8c',
   fog: '#d5dde2',
-  noodleRed: '#c44736',
+  noodleRed: '#d94f30',
   noodleDark: '#8f2f22',
-  lampGlow: '#f6d67c',
+  lampGlow: '#ffe9a3',
   skyDay: '#8fc3d9',
   skyDawn: '#e9b07c',
   skyDusk: '#d98a5f',
@@ -47,6 +47,9 @@ export const PAL = {
   local: '#3f6d78',
   stroller: '#a87347',
   tourist: '#6e4a6e',
+  teal: '#2fa8a0',
+  plum: '#9a5fb0',
+  amber: '#f2a65a',
 };
 
 export function beginButtons(state) {
@@ -63,14 +66,30 @@ function mouseIn(state, x, y, w, h) {
 }
 
 export function drawPlaque(ctx, x, y, w, h, style) {
-  const fill = style === 'brass' ? PAL.brass : style === 'dark' ? PAL.inkSoft : PAL.board;
   const edge = style === 'brass' ? PAL.brassDark : PAL.ink;
   ctx.fillStyle = edge;
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-  ctx.fillStyle = fill;
+  // Layered fill: a lit top band over a shaded base, so every plaque
+  // reads as a physical object catching the pier's light.
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  if (style === 'brass') {
+    g.addColorStop(0, PAL.brassLight);
+    g.addColorStop(0.45, PAL.brass);
+    g.addColorStop(1, '#c08f2e');
+  } else if (style === 'dark') {
+    g.addColorStop(0, '#33241a');
+    g.addColorStop(1, PAL.inkSoft);
+  } else {
+    g.addColorStop(0, PAL.boardLight);
+    g.addColorStop(0.5, PAL.board);
+    g.addColorStop(1, '#7c4f2c');
+  }
+  ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = style === 'brass' ? PAL.brassLight : PAL.boardLight;
+  ctx.fillStyle = 'rgba(255,246,216,0.35)';
   ctx.fillRect(x, y, w, 1);
+  ctx.fillStyle = 'rgba(27,23,20,0.28)';
+  ctx.fillRect(x, y + h - 1, w, 1);
   ctx.fillStyle = PAL.ink;
   ctx.fillRect(x + 2, y + 2, 2, 2);
   ctx.fillRect(x + w - 4, y + 2, 2, 2);
@@ -151,18 +170,24 @@ export function drawArrow(ctx, x, y, dir, s) {
 }
 
 export function drawDemandChip(ctx, x, y, good, weather) {
+  const dir = demandArrow(weather, good);
   ctx.fillStyle = PAL.inkSoft;
   ctx.fillRect(x, y, 21, 11);
+  ctx.fillStyle = dir === 'up' ? 'rgba(127,176,105,0.35)' : dir === 'down' ? 'rgba(217,83,79,0.35)' : 'rgba(201,177,131,0.2)';
+  ctx.fillRect(x, y, 21, 11);
   drawGoodIcon(ctx, good, x + 2, y + 2, 1);
-  drawArrow(ctx, x + 12, y + 3, demandArrow(weather, good), 1);
+  drawArrow(ctx, x + 12, y + 3, dir, 1);
 }
 
 // The canvas top strip: money (coins land here), day with its phase,
 // today's weather with demand chips, and tomorrow at a glance.
 export function drawHud(ctx, state) {
-  ctx.fillStyle = PAL.inkSoft;
+  const g = ctx.createLinearGradient(0, 0, 0, 30);
+  g.addColorStop(0, '#2c2016');
+  g.addColorStop(1, PAL.inkSoft);
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, 384, 30);
-  ctx.fillStyle = PAL.brassDark;
+  ctx.fillStyle = PAL.brass;
   ctx.fillRect(0, 29, 384, 1);
   drawPlaque(ctx, 4, 3, 100, 23, 'brass');
   if (state.plaquePulse > 0) {
