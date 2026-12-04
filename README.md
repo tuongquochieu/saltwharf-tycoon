@@ -8,6 +8,25 @@ Saltwharf is a pier tycoon game — fog and weather demand, a 5-day forecast, 3 
 
 The pier itself is drawn on a 384×240 canvas with its own bitmap font; the stall cards, segment legend, forecast strip and ledger panels beside it are plain HTML, so the fine print stays crisp at any size.
 
+## Feature ledger
+
+Every count below is taken from the module that implements the system (`game/src/featureCounts.js` counts them live for the title screen):
+
+| System | Count | Implemented in |
+| --- | --- | --- |
+| Stall types (Lamp Kiosk, Noodle Barge, Net Loft) | 3 | `stallCatalog.js` `STALL_ORDER` |
+| Goods sold (lamp, noodle, coil) | 3 | `stallCatalog.js` `GOODS` |
+| Weather states (FOG, RAIN, CLEAR, GALE) | 4 | `weatherDemand.js` `WEATHERS` |
+| Forecast days shown | 5 | `weatherDemand.js` `forecastStrip` |
+| Crowd segments (locals, strollers, tourists) | 3 | `customerWalk.js` `SEGMENTS` |
+| Pier upgrades (rope gangway, big shelf, second clerk, painted sign) | 4 | `upgrades.js` `UPGRADE_ORDER` |
+| Spoiling goods (noodles keep one extra day) | 1 | `spoilage.js` `spoilOvernight` |
+| Max clerks per stall | 2 | `clerkShift.js` `maxClerks` |
+| Clerk wage per day | $6 | `wages.js` `WAGE_PER_CLERK` |
+| Run length | 30 days | `pierSlots.js` `LAST_DAY` |
+| Money goal | $1,500 | `pierSlots.js` `GOAL_MONEY` |
+| Nightly P&L ledger with per-stall revenue | 1 per closed day | `ledger.js` `closeDay` (`byStall`) |
+
 ## Run it
 
 ```sh

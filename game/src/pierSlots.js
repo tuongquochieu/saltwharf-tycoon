@@ -10,8 +10,6 @@ import { makeForecast } from './weatherDemand.js';
 export const VIEW_W = 384;
 export const VIEW_H = 240;
 export const DECK_Y = 152; // top face of the boards; feet stand here
-export const DECK_FRONT_Y = 166;
-export const WATER_Y = 168;
 export const HUD_H = 30; // canvas top strip; the sky starts below it
 
 export const BERTH_CENTERS = [70, 192, 314];
@@ -52,6 +50,7 @@ export function makeStall(typeId) {
     serveTimer: 0,
     soldToday: 0,
     takingsToday: 0,
+    segSold: { local: 0, stroller: 0, tourist: 0 },
   };
 }
 
@@ -138,10 +137,6 @@ export function berthSelling(state, good) {
     if (berth.stall && berth.stall.good === good) return berth;
   }
   return null;
-}
-
-export function builtBerths(state) {
-  return state.berths.filter((b) => b.stall).length;
 }
 
 export function berthAtPoint(state, x, y) {

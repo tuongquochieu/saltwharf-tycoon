@@ -186,7 +186,7 @@ function drawFarShore(ctx, state, mode) {
 }
 
 export function drawSky(ctx, state, mode) {
-  const top = mode === 'play' ? 30 : 0;
+  const top = mode === 'play' && !state.posterCover ? 30 : 0;
   gradient(ctx, 0, top, 384, 104 - top, skyRampFor(state, mode));
   drawSunMoon(ctx, state, mode);
   drawClouds(ctx, state, mode);

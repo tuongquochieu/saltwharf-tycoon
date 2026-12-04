@@ -9,9 +9,3 @@ export const WAGE_PER_CLERK = 6;
 export function nightlyWages(state) {
   return totalClerks(state) * WAGE_PER_CLERK;
 }
-
-export function wageLine(state) {
-  const crew = totalClerks(state);
-  if (crew === 0) return 'NO CLERKS - EVERY SHUTTER DOWN';
-  return crew + (crew === 1 ? ' CLERK' : ' CLERKS') + ' AT $' + WAGE_PER_CLERK + ' EACH';
-}

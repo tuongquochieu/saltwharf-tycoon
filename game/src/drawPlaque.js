@@ -232,42 +232,34 @@ export function drawHud(ctx, state) {
   drawButton(ctx, state, 360, 4, 20, 21, 'SND', 'mute', null, { brass: true, dim: state.muted });
 }
 
-export function drawPriceTag(ctx, berth, selected) {
+// Cover plate (big): scale-4 numerals, drawn over the crowd.
+export function drawPriceTag(ctx, berth, selected, big) {
   const stall = berth.stall;
   if (!stall) return;
-  const r = priceTagRect(berth.index);
+  const r = big ? { x: berth.centerX + 16, y: 99, w: 50, h: 31 } : priceTagRect(berth.index);
+  const e = big ? 1.5 : 1;
   ctx.strokeStyle = PAL.ropeDim;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = big ? 1.4 : 1;
   ctx.beginPath();
   ctx.moveTo(r.x + r.w / 2, r.y - 9);
   ctx.lineTo(r.x + r.w / 2, r.y);
   ctx.stroke();
   ctx.fillStyle = PAL.ink;
-  ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+  ctx.fillRect(r.x - e, r.y - e, r.w + 2 * e, r.h + 2 * e);
   ctx.fillStyle = PAL.rope;
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  if (selected) {
+  if (selected || big) {
     ctx.strokeStyle = PAL.brassLight;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = big ? 1.4 : 1;
     ctx.strokeRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3);
   }
   ctx.fillStyle = PAL.ink;
   ctx.fillRect(r.x + 2, r.y + 2, 2, 2);
   ctx.fillRect(r.x + r.w - 4, r.y + 2, 2, 2);
   const tagText = '$' + stall.price;
-  const tagScale = textWidth(tagText, 3) <= r.w - 4 ? 3 : 2;
+  const top = big ? 4 : 3;
+  const tagScale = textWidth(tagText, top) <= r.w - 4 ? top : top - 1;
   drawTextCentered(ctx, tagText, r.x + r.w / 2, r.y + Math.round((r.h - 7 * tagScale) / 2), tagScale, PAL.ink);
-}
-
-export function drawStockPips(ctx, x, y, stall) {
-  const cap = shelfCapOf(stall);
-  const have = stockOf(stall);
-  for (let i = 0; i < cap; i += 1) {
-    const px = x + (i % 12) * 5;
-    const py = y + Math.floor(i / 12) * 6;
-    ctx.fillStyle = i < have ? stallType(stall.typeId).accent : 'rgba(239,230,207,0.25)';
-    ctx.fillRect(px, py, 3, 4);
-  }
 }
 
 function drawUpgradePlaque(ctx, state, x, y, w, upgradeId, berthIndex, label) {

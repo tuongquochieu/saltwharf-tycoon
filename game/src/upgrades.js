@@ -75,9 +75,3 @@ export function buyUpgrade(state, upgradeId, berthIndex) {
 export function footfallBoost(state) {
   return state.paintedSign ? 1.45 : 1;
 }
-
-export function upgradeLabel(state, upgradeId, berthIndex) {
-  const up = UPGRADES[upgradeId];
-  if (hasUpgrade(state, upgradeId, berthIndex)) return up.short + ' OK';
-  return up.short + ' - ' + up.cost;
-}

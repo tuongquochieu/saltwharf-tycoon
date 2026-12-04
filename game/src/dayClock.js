@@ -3,7 +3,6 @@
 // and the ledger. The clock only counts ticks; the shell decides how
 // many ticks a real second holds, so replays never drift.
 
-export const TICKS_PER_SECOND = 30;
 export const DAY_TICKS = 2700; // ninety seconds of trading
 
 export function dayProgress(state) {
@@ -30,8 +29,4 @@ export function phaseName(state) {
 export function stepClock(state) {
   state.dayTick += 1;
   return state.dayTick >= DAY_TICKS;
-}
-
-export function ticksLeftToday(state) {
-  return Math.max(0, DAY_TICKS - state.dayTick);
 }

@@ -10,10 +10,6 @@ export function setMuted(value) {
   muted = !!value;
 }
 
-export function isMuted() {
-  return muted;
-}
-
 export function wakeAudio() {
   if (typeof window === 'undefined') return;
   if (!audioCtx) {

@@ -30,6 +30,12 @@ export function closeDay(state) {
     refused: t.refused,
     walkedOff: t.walkedOff,
     bySegment: JSON.parse(JSON.stringify(t.bySegment)),
+    byStall: state.berths.map((b) => {
+      if (!b.stall) return null;
+      const seg = b.stall.segSold;
+      const segTop = ['local', 'stroller', 'tourist'].reduce((a, id) => (seg[id] > seg[a] ? id : a), 'local');
+      return { typeId: b.stall.typeId, sold: b.stall.soldToday, takings: b.stall.takingsToday, segTop: seg[segTop] > 0 ? segTop : null };
+    }),
     net,
     moneyAfter: state.money,
   };
@@ -61,19 +67,11 @@ export function startNextDay(state) {
     if (berth.stall) {
       berth.stall.soldToday = 0;
       berth.stall.takingsToday = 0;
+      berth.stall.segSold = { local: 0, stroller: 0, tourist: 0 };
       berth.stall.serveTimer = 0;
     }
   }
   state.screen = 'play';
-}
-
-export function ledgerHeadline(record) {
-  const sign = record.net < 0 ? '-' : '+';
-  return 'DAY ' + record.day + '  ' + sign + Math.abs(record.net);
-}
-
-export function moneyLine(state) {
-  return 'MONEY $' + state.money + '  GOAL $' + GOAL_MONEY;
 }
 
 // The last N closed days as bar-chart data, oldest first, with the scale

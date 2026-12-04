@@ -13,6 +13,7 @@ import { stepWorld, crowdCounts } from './customerWalk.js';
 import { stallType } from './stallCatalog.js';
 import { weatherOnDay, tomorrowWeather, forecastStrip, demandWord } from './weatherDemand.js';
 import { spoilageLine, spoilageRisk } from './spoilage.js';
+import { WAGE_PER_CLERK } from './wages.js';
 import { phaseName } from './dayClock.js';
 import { drawScene } from './drawPier.js';
 import { beginButtons, drawHud, drawLedger } from './drawPlaque.js';
@@ -30,6 +31,8 @@ let state = makePier(runSeed);
 
 const shot = shotFromUrl(window.location.search);
 if (shot) composeShot(state, shot);
+// The cover poster uses the dense one-frame page composition.
+if (shot === 'cover') document.body.classList.add('shot-cover');
 
 function onScreenChange() {
   if (state.screen === 'ledger') bleep('ledger');
@@ -184,7 +187,7 @@ function render() {
     drawTitle(ctx, state);
   } else if (state.screen === 'play') {
     drawScene(ctx, state, 'play');
-    drawHud(ctx, state);
+    if (!state.posterCover) drawHud(ctx, state);
   } else if (state.screen === 'ledger') {
     drawScene(ctx, state, 'night');
     drawLedger(ctx, state);
@@ -266,6 +269,7 @@ function syncCards() {
     const risk = spoilageRisk(stall);
     foot.innerHTML =
       crewLine(berth) +
+      (shot === 'cover' ? ' · lease <b>' + moneyText(t.leaseCost) + '</b> · wage $' + WAGE_PER_CLERK + '/clerk' : '') +
       (risk > 0 ? ' · <span class="warn">' + risk + ' bowls spoil tonight</span>' : '') +
       (stockOf(stall) === 0 ? ' · <span class="warn">SOLD OUT</span>' : '');
   });
@@ -285,6 +289,15 @@ function syncLedger() {
     '<div class="lrow"><span>' + label + '</span><span class="' + cls + '">' + signedText(amount) + '</span></div>';
   let html = '<div class="lrow head"><span>DAY ' + rec.day + '</span><span class="' + (rec.net < 0 ? 'neg' : 'pos') + '">' + signedText(rec.net) + '</span></div>';
   html += row('SALES', rec.sales, 'pos');
+  if (shot === 'cover' && rec.byStall) {
+    const dayWeather = weatherOnDay(state, rec.day);
+    const parts = rec.byStall.filter(Boolean).map((s) => {
+      const t = stallType(s.typeId);
+      const tag = (s.segTop ? s.segTop + 's · ' : '') + demandWord(dayWeather, t.good);
+      return t.sign + ' <b>' + moneyText(s.takings) + '</b> (' + s.sold + ') <span class="segTag">' + tag + '</span>';
+    });
+    html += '<div class="note stallRev">By stall: ' + parts.join(' · ') + '</div>';
+  }
   html += row('STOCK', -rec.stockBought, '');
   html += row('SPOILAGE', -rec.spoilage, rec.spoilage > 0 ? 'neg' : '');
   html += row('WAGES', -rec.wages, '');
@@ -347,6 +360,10 @@ function syncPanels(force) {
     'demandToday',
     'Demand today: lamps <b>' + demandWord(weather, 'lamp') + '</b> · noodles <b>' + demandWord(weather, 'noodle') + '</b> · coils <b>' + demandWord(weather, 'coil') + '</b>',
   );
+  if (shot === 'cover') {
+    const hot = ['lamp', 'noodle', 'coil'].filter((g) => demandWord(weather, g) === 'HOT');
+    setHtml('eventAlert', hot.length ? weather + ' EVENT — ' + hot.map((g) => g.toUpperCase() + 'S').join(' + ') + ' HOT TODAY' : weather + ' TODAY — NO DEMAND SPIKE');
+  }
   const sel = state.selectedBerth;
   setText('upgradeFor', sel >= 0 && state.berths[sel].stall ? '— stall upgrades for ' + stallType(state.berths[sel].stall.typeId).name : '— select a stall for shelf/clerk');
   document.querySelectorAll('#upgradeBox [data-act="upgrade"]').forEach((btn) => {
@@ -354,7 +371,9 @@ function syncPanels(force) {
     const owned = hasUpgrade(state, id, sel);
     btn.classList.toggle('owned', owned);
     btn.disabled = owned || state.money < UPGRADES[id].cost || (UPGRADES[id].scope === 'stall' && (sel < 0 || !state.berths[sel].stall));
-    const label = owned ? UPGRADES[id].name + ' ✓ OWNED' : UPGRADES[id].name + ' — $' + UPGRADES[id].cost;
+    const label = owned
+      ? UPGRADES[id].name + (shot === 'cover' ? ' — $' + UPGRADES[id].cost + ' ✓' : ' ✓ OWNED')
+      : UPGRADES[id].name + ' — $' + UPGRADES[id].cost;
     if (btn.childNodes[0] && btn.childNodes[0].textContent !== label) btn.childNodes[0].textContent = label;
   });
   syncCards();

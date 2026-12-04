@@ -205,6 +205,33 @@
   .help { font-size: 12px; line-height: 1.35; color: var(--rope); }
   .help b { color: var(--paper); }
   #nextDayBtn { width: 100%; margin-top: 8px; padding: 9px; font-size: 15px; }
+  #eventAlert { display: none; }
+  /* Cover poster: all panels in one frame. */
+  .shot-cover header { padding: 4px 12px; }
+  .shot-cover .stat b { font-size: 22px; }
+  .shot-cover main { padding: 6px 10px; gap: 8px; }
+  .shot-cover #side { gap: 6px; }
+  .shot-cover .panel, .shot-cover .card { padding: 5px 9px; }
+  .shot-cover .panel h2, .shot-cover .lrow.head { margin-bottom: 2px; padding-bottom: 2px; }
+  .shot-cover .lrow { font-size: 15px; padding: 0; }
+  .shot-cover .lrow.head { font-size: 24px; }
+  .shot-cover .note { font-size: 12.5px; margin-top: 2px; line-height: 1.25; }
+  .shot-cover .stallRev { font-size: 14.5px; color: var(--paper); }
+  .shot-cover .stallRev b { color: var(--up); }
+  .shot-cover #profitBars { height: 22px; margin-top: 3px; }
+  .shot-cover #nextDayBtn, .shot-cover .help, .shot-cover #upgradeFor { display: none; }
+  .shot-cover .segrow, .shot-cover .fchip b, .shot-cover #demandToday, .shot-cover #upgradeBox button { font-size: 14px; }
+  .shot-cover .segrow { padding: 1px 0; }
+  .shot-cover .fchip { padding: 2px; }
+  .shot-cover #demandToday { margin-top: 4px; }
+  .shot-cover #eventAlert { display: block; margin-top: 4px; padding: 3px 8px; font-size: 14px; font-weight: 800; letter-spacing: 1px; color: var(--ink); background: var(--brass); border: 1px solid var(--brassDark); border-radius: 6px; text-align: center; }
+  .shot-cover #upgradeBox button { padding: 5px 9px; }
+  .shot-cover #upgradeBox button small { font-size: 12px; }
+  .shot-cover .cardFoot { font-size: 12.5px; }
+  .shot-cover .cardMeta { font-size: 13px; margin-bottom: 3px; }
+  .shot-cover .stallRow { margin: 3px 0; font-size: 13.5px; }
+  .shot-cover .stallRow b { font-size: 26px; }
+  .shot-cover .cardFoot b, .shot-cover .segTag { color: var(--brassLight); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -305,6 +332,7 @@
       <h2>FORECAST &amp; DEMAND</h2>
       <div id="forecastStrip"></div>
       <div id="demandToday"></div>
+      <div id="eventAlert"></div>
     </section>
     <section class="panel">
       <h2>PIER WORKS · UPGRADES <span id="upgradeFor" style="color:var(--ropeDim);letter-spacing:0"></span></h2>

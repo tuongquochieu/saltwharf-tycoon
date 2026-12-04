@@ -8,7 +8,7 @@
 // furniture in props.js; this file conducts them.
 
 import { drawText, drawTextCentered, drawTextCenteredShadowed, textWidth } from './bitmapFont.js';
-import { PAL, drawPlaque, drawGoodIcon, drawArrow, drawPriceTag } from './drawPlaque.js';
+import { PAL, drawPlaque, drawGoodIcon, drawArrow, drawPriceTag, drawDemandChip } from './drawPlaque.js';
 import { DECK_Y, stockOf, shelfCapOf } from './pierSlots.js';
 import { stallType, STALL_ORDER } from './stallCatalog.js';
 import { demandArrow, tomorrowWeather, weatherOnDay } from './weatherDemand.js';
@@ -159,6 +159,7 @@ function drawDeckAndWater(ctx, state, mode) {
 // to read across the harbour, trades underneath, lanterns at both
 // ends spilling light on the boards.
 function drawPaintedSign(ctx, state, level) {
+  if (state.posterCover) return; // cover wordmark rides in the top band
   const x = 92;
   const y = 147;
   const w = 200;
@@ -537,6 +538,23 @@ function drawLabels(ctx, state) {
   }
 }
 
+// Cover top band instead of the duplicated HUD: till, wordmark, demand.
+function drawCoverBand(ctx, state, level) {
+  drawPlaque(ctx, 28, 3, 52, 22, 'brass');
+  disc(ctx, 54, 14, 5.4, PAL.brassDark);
+  disc(ctx, 54, 14, 3.8, PAL.brassLight);
+  drawText(ctx, '$', 51.5, 10.5, 1, PAL.brassDark);
+  const w = textWidth('SALTWHARF', 2) + 34;
+  const x = 192 - w / 2;
+  drawPlaque(ctx, x, 4, w, 22, 'wood');
+  drawTextCenteredShadowed(ctx, 'SALTWHARF', 192, 8, 2, PAL.brassLight, PAL.ink);
+  for (const lx of [x + 8, x + w - 8]) lampHalo(ctx, lx, 15, 8, level, true);
+  const weather = weatherOnDay(state, state.day);
+  ['lamp', 'noodle', 'coil'].forEach((g, i) => drawDemandChip(ctx, 282 + i * 23, 4, g, weather));
+  drawText(ctx, 'DEMAND', 298, 18, 1, PAL.inkSoft);
+  rect(ctx, 0, 29, 384, 1, PAL.brassDark);
+}
+
 export function drawScene(ctx, state, mode) {
   const level = lampLevel(state, mode);
   drawSky(ctx, state, mode);
@@ -558,6 +576,11 @@ export function drawScene(ctx, state, mode) {
     drawLabels(ctx, state);
     drawGrade(ctx, state, mode);
     drawWeatherBadge(ctx, state);
+    // Cover price plates last, over crowd and grade.
+    if (state.posterCover) {
+      for (const berth of state.berths) drawPriceTag(ctx, berth, state.selectedBerth === berth.index, true);
+      drawCoverBand(ctx, state, level);
+    }
     // No canvas END DAY sign: the brass END DAY button in the page
     // header (and the E key) ends the day, and the net loft keeps
     // its corner of the sky unobstructed.

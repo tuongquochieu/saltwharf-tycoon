@@ -81,16 +81,6 @@ export function autopilotDay(state) {
   }
 }
 
-export function runUntil(state, predicate, maxTicks) {
-  let ticks = 0;
-  while (ticks < maxTicks && state.screen === 'play') {
-    if (predicate(state)) return true;
-    stepWorld(state);
-    ticks += 1;
-  }
-  return predicate(state);
-}
-
 // A frozen poster should show the day's best second, not the first
 // second that clears a bar. The cover and pass scenes play their day
 // tick by tick, score every moment (coins mid-arc, queue depth, crowd
@@ -287,6 +277,7 @@ export function composeShot(state, shot) {
   // The cover and pass posters keep the lamp kiosk selected, so its
   // card and the pier-works panel read as a build menu mid-decision.
   state.selectedBerth = shot === 'cover' || shot === 'pass' ? 0 : -1;
+  state.posterCover = shot === 'cover';
   state.frozen = true;
   state.events = [];
 }

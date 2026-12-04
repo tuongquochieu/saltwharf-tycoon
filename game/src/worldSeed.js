@@ -30,10 +30,6 @@ export function rngInt(rng, lo, hi) {
   return lo + Math.floor(rng() * (hi - lo + 1));
 }
 
-export function rngPick(rng, list) {
-  return list[Math.floor(rng() * list.length)];
-}
-
 // Weighted choice: returns the winning index, weights need not be normalised.
 export function rngWeighted(rng, weights) {
   let total = 0;
